@@ -18,15 +18,19 @@ on:
       kernel_repo_url:
         description: "Kernel repo URL"
         required: false
-        default: "https://github.com/bomby-muse/android_kernel_samsung_a20s"
+        default: "https://github.com/bomby-builds/android_kernel_samsung_a20s"
+      runner:
+        description: "Runner label"
+        required: false
+        default: "blacksmith-16vcpu-ubuntu-2404"
       kernel_branch:
         description: "Kernel branch (fallback port if missing)"
         required: false
         default: "a20s-infinityx-4.9"
 jobs:
   build:
-    runs-on: blacksmith-16vcpu-ubuntu-2404
-    timeout-minutes: 480
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 360
     permissions:
       contents: write
     env:
@@ -38,12 +42,17 @@ jobs:
       ALLOW_MISSING_DEPENDENCIES: "true"
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk (GitHub runner fallback)
+        if: startsWith(inputs.runner, 'ubuntu')
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get clean; df -h
       - name: Runner gate
         run: |
           df -h; free -h; nproc
           AVAIL_KB=$(df --output=avail -k / | tail -1)
-          if [ "$AVAIL_KB" -lt 200000000 ]; then
-            echo "ERROR: <200GB free, full LineageOS sync+build will not fit"
+          if [ "$AVAIL_KB" -lt 80000000 ]; then
+            echo "ERROR: <80GB free, sync+build will not fit"
             exit 1
           fi
       - name: Install build deps (LineageOS guide)

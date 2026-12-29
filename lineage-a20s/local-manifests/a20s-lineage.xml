@@ -5,29 +5,29 @@
      full ROM needs them; Lineage has no GApps projects to trim. If soong names a removed project as
      required, delete that line and re-run. -->
 <manifest>
-  <remove-project name="platform/cts" />
-  <remove-project name="platform/test/vts" />
-  <remove-project name="platform/test/vts-testcase/hal" />
-  <remove-project name="platform/test/vts-testcase/kernel" />
-  <remove-project name="platform/test/vts-testcase/performance" />
-  <remove-project name="platform/test/vts-testcase/security" />
-  <remove-project name="platform/test/vts-testcase/vndk" />
-  <remove-project name="platform/test/mobly_snippets" />
-  <remove-project name="platform/external/mobly-bundled-snippets" />
-  <remove-project name="device/generic/goldfish" />
-  <remove-project name="LineageOS/android_device_generic_goldfish" />
-  <remove-project name="LineageOS/android_device_generic_car" />
-  <remove-project name="LineageOS/android_device_google_car" />
-  <remove-project name="LineageOS/android_device_google_atv" />
-  <remove-project name="LineageOS/android_device_google_contexthub" />
-  <remove-project name="LineageOS/android_device_google_cuttlefish" />
-  <remove-project name="device/google/cuttlefish_prebuilts" />
-  <remove-project name="device/google/cuttlefish_vmm" />
-  <remove-project name="LineageOS/android_device_google_sdv" />
-  <remove-project name="LineageOS/android_device_google_sdv_display_safety" />
-  <remove-project name="LineageOS/android_device_google_trout" />
-  <remove-project name="LineageOS/android_device_lineage_atv" />
-  <remove-project name="LineageOS/android_device_lineage_car" />
+  <remove-project name="platform/cts" optional="true" />
+  <remove-project name="platform/test/vts" optional="true" />
+  <remove-project name="platform/test/vts-testcase/hal" optional="true" />
+  <remove-project name="platform/test/vts-testcase/kernel" optional="true" />
+  <remove-project name="platform/test/vts-testcase/performance" optional="true" />
+  <remove-project name="platform/test/vts-testcase/security" optional="true" />
+  <remove-project name="platform/test/vts-testcase/vndk" optional="true" />
+  <remove-project name="platform/test/mobly_snippets" optional="true" />
+  <remove-project name="platform/external/mobly-bundled-snippets" optional="true" />
+  <remove-project name="device/generic/goldfish" optional="true" />
+  <remove-project name="LineageOS/android_device_generic_goldfish" optional="true" />
+  <remove-project name="LineageOS/android_device_generic_car" optional="true" />
+  <remove-project name="LineageOS/android_device_google_car" optional="true" />
+  <remove-project name="LineageOS/android_device_google_atv" optional="true" />
+  <remove-project name="LineageOS/android_device_google_contexthub" optional="true" />
+  <remove-project name="LineageOS/android_device_google_cuttlefish" optional="true" />
+  <remove-project name="device/google/cuttlefish_prebuilts" optional="true" />
+  <remove-project name="device/google/cuttlefish_vmm" optional="true" />
+  <remove-project name="LineageOS/android_device_google_sdv" optional="true" />
+  <remove-project name="LineageOS/android_device_google_sdv_display_safety" optional="true" />
+  <remove-project name="LineageOS/android_device_google_trout" optional="true" />
+  <remove-project name="LineageOS/android_device_lineage_atv" optional="true" />
+  <remove-project name="LineageOS/android_device_lineage_car" optional="true" />
 
   <!-- msm8953 CAF HAL source, lineage-24.0-caf-msm8953 matches LineageOS 24.0 base -->
   <remote name="lineageos" fetch="https://github.com/LineageOS" />
