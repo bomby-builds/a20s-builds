@@ -8,14 +8,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -L -o /tmp/trees.tar.gz "https://muse.ai/files/1459178463954736/1234223469178894/pfc7qmjbpsz71zag6d7inx7h/lineage-trees-v3.tar.gz"
+          curl -fL -o /tmp/trees.tar.gz "https://muse.ai/files/1459178463954736/1196103096120802/xn53jrqcq8vutfhf5mfxaou2/lineage-trees-v5.tar.gz"
+          tar tzf /tmp/trees.tar.gz | head -n 100
+          rm -rf lineage-a20s vendor-build kernel-tree infinityx-a20s
           tar xzf /tmp/trees.tar.gz
-          mkdir -p workflows-pending
+          mkdir -p workflows-pending vendor-build kernel-tree
           cp lineage-a20s/.github/workflows/lineage-a20s.yml workflows-pending/
-          cp pixelos-a20s/.github/workflows/pixelos-a20s.yml workflows-pending/
           cp -r infinityx-a20s/vendor-build/. vendor-build/
+          cp -r infinityx-a20s/kernel-tree/. kernel-tree/
+          rm -rf infinityx-a20s
+          ls -la
+          ls lineage-a20s vendor-build kernel-tree
           git config user.name bomby-muse
           git config user.email bomby@muse.ai
-          git add lineage-a20s pixelos-a20s workflows-pending vendor-build
-          git commit -m "add LineageOS 24 + PixelOS A20s build packages v3" || echo "nothing to commit"
+          git add -A lineage-a20s workflows-pending vendor-build kernel-tree
+          git status --short
+          git commit -m "add LineageOS A20s build packages v5" || echo "nothing to commit"
           git push
