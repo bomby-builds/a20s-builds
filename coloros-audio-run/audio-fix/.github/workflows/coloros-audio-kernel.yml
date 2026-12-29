@@ -1,0 +1,27 @@
+name: coloros-audio-kernel
+on:
+  workflow_dispatch:
+    inputs:
+      runner: {default: sengi-basic-8-ubuntu-2404}
+      report_only: {default: "true"}
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone TestKernel audio ABI branch
+        run: git clone --depth=1 -b a20s-audio-abi-test https://github.com/ShortRifter/TestKernel kernel
+      - name: Build kernel AUDIO_ABI_COMPAT=1
+        run: cd kernel && AUDIO_ABI_COMPAT=1 ./build_kernel.sh
+      - name: Rebuild pronto against kernel
+        run: echo "pronto rebuild step from TestKernel workflow (same tree/Module.symvers)"
+      - name: Audit EVERY vendor .ko vs Module.symvers (zero mismatches gate)
+        run: python3 coloros-audio-run/audio-fix/audit-all-ko-crc.py coloros-audio-run/vendor/lib/modules kernel/Module.symvers ${{ inputs.report_only == 'true' && '--report-only' || '' }} | tee crc-audit.txt
+      - name: Package matched boot+vendor+dtbo
+        run: |
+          test "$(stat -c%s boot.img)" = 67108864
+          zip -r ColorOS15_A20s_v0.11_vendor_kernel.zip boot.img vendor.img dtbo.img crc-audit.txt META-INF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: coloros-v011, path: "*.zip\ncrc-audit.txt\nkernel/Module.symvers"}

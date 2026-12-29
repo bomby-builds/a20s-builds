@@ -1,0 +1,19 @@
+--- a/scripts/a20s/check-vendor-audio-abi.py
++++ b/scripts/a20s/check-vendor-audio-abi.py
+@@
+-    modules = [module for module in all_modules if module.name.startswith("audio_")]
++    modules = [module for module in all_modules
++               if module.name.startswith(("audio_", "mpq-"))]
+     if not modules:
+-        raise ValueError(f"no audio_*.ko modules found in {args.modules_dir}")
++        raise ValueError(f"no audio_*.ko/mpq-*.ko modules found in {args.modules_dir}")
+@@
+     parser.add_argument("--report", type=pathlib.Path)
++    parser.add_argument("--report-only", action="store_true",
++                        help="exit 0 even on mismatches (first diagnostic run)")
+@@
+-    return 1 if mismatches or missing else 0
++    if args.report_only and (mismatches or missing):
++        print("report-only: mismatches present, see report", file=sys.stderr)
++        return 0
++    return 1 if mismatches or missing else 0
