@@ -43,13 +43,12 @@ jobs:
       ALLOW_MISSING_DEPENDENCIES: "true"
       BUILD_TARGET: ${{ inputs.build_target }}
       GH_TOKEN: ${{ github.token }}
-      GITCOOKIES: ${{ secrets.GITCOOKIES }}
     steps:
       - uses: actions/checkout@v4
       - name: Free disk (GitHub runner fallback)
         if: startsWith(inputs.runner, 'ubuntu')
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache
           sudo apt-get clean; df -h
       - name: Runner gate
         run: |
@@ -76,18 +75,23 @@ jobs:
           key: a20s-lineage-ccache-${{ github.run_id }}
           restore-keys: a20s-lineage-ccache-
       - name: Sync LineageOS + inject trees
+        env:
+          GITCOOKIES: ${{ secrets.GITCOOKIES }}
         run: bash lineage-a20s/scripts/prepare-tree.sh
       - name: Build LineageOS
+        env:
+          GITCOOKIES: ${{ secrets.GITCOOKIES }}
         run: bash lineage-a20s/scripts/build-lineage.sh
       - name: Publish to Release
         env:
           GH_TOKEN: ${{ github.token }}
-      GITCOOKIES: ${{ secrets.GITCOOKIES }}
+          GITCOOKIES: ${{ secrets.GITCOOKIES }}
         run: |
           TAG="lineage-a20s-$(date +%Y%m%d-%H%M)"
           gh release create "$TAG" out-lineage/* \
             --title "LineageOS 24.0 A20s $TAG" \
-            --notes "UNTESTED. lunch lineage_a20s-cp2a-$BUILD_TYPE, mka bootimage vendorimage, Sengi 8vCPU. HALs compiled (msm8953 CAF lineage-24.0-caf-msm8953), blobs only if donor URL supplied. boot.img needs Samsung trailer signing before flash. System must fit 6519MiB, vendor 540MiB, product 56MiB - check SHA256SUMS/sizes. Permissive sepolicy, HIDL vendor target-level 5."
+            --notes "UNTESTED. lunch lineage_a20s-cp2a-$BUILD_TYPE, mka bootimage vendorimage, Sengi 8vCPU. HALs compiled (msm8953 CAF lineage-23.2); blobs donor: ${BLOB_VENDOR_IMG_URL:-none}. Flash boot+vendor only first." \
+            --repo "$GITHUB_REPOSITORY"
       - name: Upload logs/out on failure
         if: failure()
         uses: actions/upload-artifact@v4
