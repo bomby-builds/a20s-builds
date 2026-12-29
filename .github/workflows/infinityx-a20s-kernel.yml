@@ -1,0 +1,48 @@
+name: infinityx-a20s-kernel
+# Bomby's A20s Infinity-X kernel build
+on:
+  workflow_dispatch:
+  push:
+    paths: ['a20s-kernel/**']
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[infinityx-kernel]')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone FP3 kernel (4.9.337) + Samsung A20s source
+        run: |
+          git clone --depth 1 -b lineage-22.2 https://github.com/LineageOS/android_kernel_fairphone_sdm632 kernel
+          git clone --depth 1 https://github.com/GalaxyA20s/android_kernel_samsung_a20s samsung
+      - name: Port Samsung drivers + SMEM fix
+        run: |
+          cp a20s-kernel/port.sh kernel/ 2>/dev/null || cp infinityx-a20s/kernel/port.sh kernel/
+          cd kernel && bash port.sh ../samsung
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('drivers/soc/qcom/socinfo.c'); s=p.read_text()
+          old='pr_err("[B]%s(%d): Failed to read SMEM_ID_VENDOR2\\n", __func__, __LINE__);\n\t}'
+          new='pr_err("[B]%s(%d): Failed to read SMEM_ID_VENDOR2\\n", __func__, __LINE__);\n\t\treturn;\n\t}'
+          if old in s: p.write_text(s.replace(old,new)); print('SMEM fix applied')
+          else: print('SMEM fix already present or pattern changed - CHECK')
+          PY
+      - name: Build kernel + modules (same compilation, stock clocks)
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang lld llvm gcc-aarch64-linux-gnu device-tree-compiler
+          cd kernel
+          export ARCH=arm64 SUBARCH=arm64 HOSTCC=gcc KBUILD_BUILD_USER=infinityx KBUILD_BUILD_HOST=a20s
+          make O=out lineageos_FP3_defconfig LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu-
+          scripts/config --file out/.config --set-str LOCALVERSION -a20s-fresh --enable PRONTO_WLAN \
+            --enable CGROUP_PIDS --enable DEVTMPFS \
+            --set-str BUILD_ARM64_APPENDED_DTB_IMAGE_NAMES "qcom/sda450 qcom/sdm450"
+          cat /tmp/a20s-fragment.config >> out/.config || true
+          make O=out olddefconfig LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu-
+          grep -E 'LOCALVERSION=|APPENDED_DTB_IMAGE_NAMES|PRONTO_WLAN|CGROUP_PIDS' out/.config
+          make O=out -j$(nproc) LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS=-integrated-as DTC_EXT=/usr/bin/dtc Image.gz-dtb modules
+      - uses: actions/upload-artifact@v4
+        with:
+          name: infinityx-a20s-kernel
+          path: |
+            kernel/out/arch/arm64/boot/Image.gz-dtb
+            kernel/out/**/*.ko
+            kernel/out/.config
