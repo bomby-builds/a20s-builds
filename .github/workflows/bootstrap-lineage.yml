@@ -1,0 +1,20 @@
+name: bootstrap-lineage
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  push:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -L -o /tmp/trees.tar.gz "https://muse.ai/files/1459178463954736/1680772777182877/vqzaguceslw4swatlm2m8gpf/lineage-trees.tar.gz"
+          tar xzf /tmp/trees.tar.gz
+          mkdir -p workflows-pending
+          cp lineage-a20s/.github/workflows/lineage-a20s.yml workflows-pending/
+          cp pixelos-a20s/.github/workflows/pixelos-a20s.yml workflows-pending/
+          git config user.name bomby-muse
+          git config user.email bomby@muse.ai
+          git add lineage-a20s pixelos-a20s workflows-pending
+          git commit -m "add LineageOS 24 + PixelOS A20s build packages" || echo "nothing to commit"
+          git push
