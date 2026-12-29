@@ -18,9 +18,12 @@ sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 source build/envsetup.sh
 # 24.0 lunch: cp2a release config; fall back to space form / plain
 lunch "lineage_a20s-cp2a-$BUILD_TYPE" || lunch lineage_a20s cp2a "$BUILD_TYPE" || lunch "lineage_a20s-$BUILD_TYPE"
-# Primary target per LineageOS guide; fallbacks if target name differs
-if ! m bacon -j16; then
-  echo "m bacon failed, trying m otapackage"
+# Alex: kernel+vendor only (pair with GSI), not full ROM.
+# bootimage+vendorimage together so .ko vermagic/CRC match kernel.
+BUILD_TARGET="${BUILD_TARGET:-boot_vendor}"
+if [ "$BUILD_TARGET" = "boot_vendor" ]; then
+  mka bootimage vendorimage dtboimage || mka bootimage vendorimage
+else
   m bacon -j16 || m otapackage -j16
 fi
 
