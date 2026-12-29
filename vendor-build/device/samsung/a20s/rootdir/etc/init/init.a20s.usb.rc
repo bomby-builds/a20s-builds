@@ -1,0 +1,23 @@
+# Authored from scratch for the A20s VNDK34 vendor (2026-12-28).
+# Not derived from any donor vendor. Hardware blobs are listed in BLOB-LIST.md.
+# Configfs USB gadget, authored. Kernel must have CONFIG_USB_CONFIGFS.
+on early-init
+    mkdir /config 0770 root root
+    mount configfs none /config
+
+on boot
+    mkdir /config/usb_gadget/g1 0770 root root
+    mkdir /config/usb_gadget/g1/strings/0x409 0770 root root
+    write /config/usb_gadget/g1/bcdUSB 0x0200
+    write /config/usb_gadget/g1/idVendor 0x04e8
+    write /config/usb_gadget/g1/idProduct 0x6860
+    write /config/usb_gadget/g1/strings/0x409/manufacturer samsung
+    write /config/usb_gadget/g1/strings/0x409/product SM-A207M
+    mkdir /config/usb_gadget/g1/configs/b.1 0770 root root
+    mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 root root
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "config"
+    mkdir /config/usb_gadget/g1/functions/ffs.adb 0770 root root
+    mkdir /config/usb_gadget/g1/functions/mtp.gs0 0770 root root
+    mkdir /dev/usb-ffs 0770 root root
+    mkdir /dev/usb-ffs/adb 0770 root root
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000

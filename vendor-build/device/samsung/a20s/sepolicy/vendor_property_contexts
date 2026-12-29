@@ -1,0 +1,9 @@
+# v0.2.4: vendor_prop/vendor_persist_prop types do not exist in plat policy;
+# vendor_default_prop is the plat type for vendor namespaces.
+vendor. u:object_r:vendor_default_prop:s0
+persist.vendor. u:object_r:vendor_default_prop:s0
+ro.vendor. u:object_r:vendor_default_prop:s0
+ro.hardware. u:object_r:vendor_default_prop:s0
+ctl.vendor. u:object_r:vendor_default_prop:s0
+ctl.start$vendor. u:object_r:vendor_default_prop:s0
+ctl.stop$vendor. u:object_r:vendor_default_prop:s0

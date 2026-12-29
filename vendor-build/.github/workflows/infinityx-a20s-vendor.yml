@@ -1,0 +1,88 @@
+name: infinityx-a20s-vendor
+# Bomby's A20s ACTUAL compiled vendor build (Infinity-X 17 tree,
+# m vendorimage only). Public repo required: standard runner disk/RAM.
+# See vendor-build/FEASIBILITY.md. First runs are iterative.
+on:
+  workflow_dispatch:
+    inputs:
+      blob_vendor_img_url:
+        description: "Donor vendor.img URL for proprietary blobs (RIL/camera/GPU/etc). Empty = HALs-only vendor."
+        required: false
+        default: ""
+      allow_missing_dependencies:
+        description: "ALLOW_MISSING_DEPENDENCIES (true for first runs)"
+        required: false
+        default: "true"
+  push:
+    paths: ['vendor-build/**']
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[infinityx-vendor]')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    permissions:
+      contents: write   # publish vendor.img to a Release (artifact quota is 500MB on Free)
+    env:
+      WORK: /home/runner/infinityx
+      BLOB_VENDOR_IMG_URL: ${{ inputs.blob_vendor_img_url }}
+      ALLOW_MISSING_DEPENDENCIES: ${{ inputs.allow_missing_dependencies || 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space (target ~120GB usable)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - name: Disk/RAM gate + swap
+        run: |
+          df -h; free -h; nproc
+          AVAIL_KB=$(df --output=avail -k / | tail -1)
+          echo "available KB: $AVAIL_KB"
+          if [ "$AVAIL_KB" -lt 80000000 ]; then
+            echo "ERROR: <80GB free, Infinity-X sync will not fit"
+            exit 1
+          fi
+          sudo fallocate -l 16G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
+          free -h
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison build-essential \
+            zip curl zlib1g-dev libc6-dev-i386 libncurses5 lib32ncurses5-dev \
+            x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev \
+            libxml2-utils xsltproc unzip fontconfig ccache python3 \
+            libssl-dev bc rsync
+
+      - name: ccache (8GB cap, Actions cache is 10GB/repo)
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: a20s-vendor-ccache-${{ github.run_id }}
+          restore-keys: a20s-vendor-ccache-
+
+      - name: Sync Infinity-X 17 (shallow, trimmed) + device tree + blobs
+        run: bash vendor-build/scripts/prepare-tree.sh
+
+      - name: Build vendorimage
+        run: bash vendor-build/scripts/build-vendor.sh
+
+      - name: Publish vendor.img to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="infinityx-a20s-vendor-$(date +%Y%m%d-%H%M)"
+          gh release create "$TAG" \
+            out-vendor/vendor.img out-vendor/vendor.img.sha256 \
+            out-vendor/hal-binaries.txt \
+            --title "Infinity-X A20s compiled vendor $TAG" \
+            --notes "Compiled from Infinity-X 17 tree (m vendorimage), msm8953 CAF HALs lineage-24.0-caf-msm8953, blobs from donor if supplied. UNTESTED on hardware. VNDK31, multilib 64_32, fits 540MiB vendor partition."

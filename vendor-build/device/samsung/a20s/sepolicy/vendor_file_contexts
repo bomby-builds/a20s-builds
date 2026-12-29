@@ -1,0 +1,18 @@
+# v0.2.4 generated from tree; generic plat types only (per-HAL *_exec types
+# are not in plat policy and no vendor policy defines them - see REPORT).
+/vendor/bin/hw(/.*)? u:object_r:vendor_hal_file:s0
+/vendor/bin(/.*)? u:object_r:vendor_file:s0
+/vendor/lib(/.*)? u:object_r:vendor_file:s0
+/vendor/lib64(/.*)? u:object_r:vendor_file:s0
+/vendor/etc(/.*)? u:object_r:vendor_configs_file:s0
+/vendor/firmware(/.*)? u:object_r:vendor_file:s0
+/vendor/firmware_mnt(/.*)? u:object_r:vendor_file:s0
+/vendor/firmware-modem(/.*)? u:object_r:vendor_file:s0
+/vendor/overlay(/.*)? u:object_r:vendor_overlay_file:s0
+/vendor/framework(/.*)? u:object_r:vendor_framework_file:s0
+/vendor/app(/.*)? u:object_r:vendor_app_file:s0
+/vendor/odm(/.*)? u:object_r:vendor_file:s0
+/vendor/build\.prop u:object_r:vendor_configs_file:s0
+/vendor/default\.prop u:object_r:vendor_configs_file:s0
+/vendor/ueventd\.rc u:object_r:vendor_configs_file:s0
+/vendor(/.*)? u:object_r:vendor_file:s0

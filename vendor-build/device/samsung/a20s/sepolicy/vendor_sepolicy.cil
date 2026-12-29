@@ -1,0 +1,3 @@
+;; Authored placeholder, intentionally empty of rules.
+;; Compile real vendor policy from source before enforcing.
+;; Bring-up requires a permissive kernel (see BOOT.md).

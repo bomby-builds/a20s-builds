@@ -1,0 +1,46 @@
+# v0.2.4: mount_all wired (was: fstab never mounted), metadata tmpfs
+# mitigation, macloader started once (networking rc), no ro.* setprop no-ops.
+on early-init
+    mkdir /mnt/vendor/persist 0771 system system
+    mkdir /mnt/vendor/efs 0771 radio radio
+    mkdir /efs 0771 radio radio
+    mkdir /carrier 0771 system system
+    mkdir /omr 0771 system system
+    mkdir /frp 0771 system system
+    mkdir /metadata 0771 system system
+    mount tmpfs tmpfs /metadata mode=0771,uid=0,gid=1000
+    mkdir /metadata/vold 0770 root root
+    mkdir /metadata/apex 0771 root root
+    mkdir /metadata/aconfig 0771 root root
+
+on fs
+    mount_all /vendor/etc/fstab.qcom --early
+
+on late-fs
+    mount_all /vendor/etc/fstab.qcom --late
+
+on post-fs
+    start vendor.qseecomd
+
+on post-fs-data
+    mkdir /data/vendor/wifi 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
+    mkdir /data/vendor/bluetooth 0770 bluetooth bluetooth
+    mkdir /data/vendor/radio 0770 radio radio
+    mkdir /data/vendor/secradio 0770 radio radio
+    mkdir /data/vendor/fingerprint 0770 system system
+    mkdir /data/vendor/sensors 0770 system system
+    mkdir /data/vendor/thermal 0770 system system
+    mkdir /data/vendor/audio 0770 audio audio
+    mkdir /data/vendor/mediadrm 0770 media mediadrm
+    mkdir /data/vendor/pddump 0770 vendor_rfs vendor_rfs
+    mkdir /mnt/vendor/persist/data 0770 system system
+    mkdir /mnt/vendor/persist/sensors 0770 system system
+
+on boot
+    chown system graphics /sys/class/graphics/fb0/msm_fb_type
+
+on charger
+    start vendor.health-hal
+    start vendor.light-hal
