@@ -1,0 +1,47 @@
+name: bootstrap-coloros-audio-route-b-v2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download unpack and push tarball
+        run: |
+          set -euxo pipefail
+          URL='https://muse.ai/files/1459178463954736/4796886793892415/tfsq7h6phzpriprubolxvqom/coloros-audio-route-b-v2.tar.gz'
+          curl -fL --retry 3 -o /tmp/pkg.tar.gz "$URL"
+          ls -lh /tmp/pkg.tar.gz
+          sha256sum /tmp/pkg.tar.gz
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          tar -tzf /tmp/pkg.tar.gz | tee /tmp/list.txt
+          tar -xzf /tmp/pkg.tar.gz -C /tmp/src
+          find /tmp/src -maxdepth 4 | sort | head -n 300
+          WF=$(find /tmp/src -type f -name 'coloros-audio-techpack-v2.yml' | head -n 1)
+          if [ -z "$WF" ]; then WF=$(find /tmp/src -path '*/.github/workflows/*.yml' -type f | head -n 1); fi
+          if [ -z "$WF" ]; then WF=$(find /tmp/src -type f -name '*techpack*.yml' | head -n 1); fi
+          if [ -z "$WF" ]; then WF=$(find /tmp/src -type f -name '*techpack*.yaml' | head -n 1); fi
+          test -n "$WF"
+          echo "WORKFLOW_SOURCE=$WF"
+          head -n 120 "$WF"
+          mkdir -p workflows-pending
+          cp "$WF" workflows-pending/coloros-audio-techpack-v2.yml
+          rm -rf /tmp/src/.github/workflows
+          case "$WF" in /tmp/src/workflows-pending/*) ;; *) rm -f "$WF" ;; esac
+          for e in /tmp/src/* /tmp/src/.[!.]*; do
+            [ -e "$e" ] || continue
+            b=$(basename "$e")
+            case "$b" in .github|workflows-pending) continue ;; esac
+            rm -rf "./$b"
+          done
+          cp -a /tmp/src/. .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo 'No changes to push'; exit 0; fi
+          git commit -m 'Push coloros-audio-route-b-v2 tarball (workflow staged in workflows-pending)'
+          git push origin HEAD:main
