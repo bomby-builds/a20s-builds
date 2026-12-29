@@ -1,0 +1,19 @@
+name: bootstrap-vendor
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  push:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -L -o /tmp/trees.tar.gz "https://muse.ai/files/1459178463954736/1180715554356844/ucscknvzy8vcl8rnw7kr1uu0/a20s-trees.tar.gz"
+          tar xzf /tmp/trees.tar.gz
+          mkdir -p .github/workflows
+          cp vendor-build/.github/workflows/infinityx-a20s-vendor.yml .github/workflows/
+          git config user.name bomby-muse
+          git config user.email bomby@muse.ai
+          git add vendor-build .github/workflows/infinityx-a20s-vendor.yml
+          git commit -m "add Infinity-X vendor build + device tree" || echo "nothing to commit"
+          git push
