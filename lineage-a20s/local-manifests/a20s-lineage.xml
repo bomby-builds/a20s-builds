@@ -29,7 +29,14 @@
   <remove-project name="LineageOS/android_device_lineage_atv" optional="true" />
   <remove-project name="LineageOS/android_device_lineage_car" optional="true" />
 
+  <!-- msm8953 CAF already in lineage-24.0 manifest; adding duplicates sync -->
   <!-- Kernel is cloned separately by prepare-tree.sh (repo URL/branch
        are workflow inputs; bootstrap branch may not exist yet, with
        FP3+Samsung+port.sh fallback). Not a manifest project. -->
+  <!-- display+common are groups=qcom only; qcom group would sync every
+       CAF platform. Remove+re-add just these two. -->
+  <remove-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/msm8953/display" optional="true" />
+  <remove-project name="LineageOS/android_hardware_qcom-caf_common" path="hardware/qcom-caf/common" optional="true" />
+  <project path="hardware/qcom-caf/msm8953/display" name="LineageOS/android_hardware_qcom_display" remote="github" revision="lineage-24.0-caf-msm8953" />
+  <project path="hardware/qcom-caf/common" name="LineageOS/android_hardware_qcom-caf_common" remote="github" revision="lineage-24.0" />
 </manifest>

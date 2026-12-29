@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v0.2.4 device compatibility matrix: honest VNDK 31. -->
+<!-- Device matrix: vendor built in LOS24 tree (VNDK current), blobs A11-era.
+     Declare 31 (blob floor) - system-sdk 31+ accepted by framework. -->
 <compatibility-matrix version="1.0" type="device">
     <vendor-ndk><version>31</version></vendor-ndk>
     <system-sdk><version>31</version></system-sdk>

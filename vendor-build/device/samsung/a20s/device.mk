@@ -36,33 +36,27 @@ PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-service \
     android.hardware.graphics.allocator@2.0-impl \
     android.hardware.graphics.allocator@2.0-service \
-    android.hardware.graphics.composer@2.1-impl \
+    android.hardware.graphics.composer@2.1-passthrough \
     android.hardware.graphics.composer@2.1-service \
     gralloc.msm8953 \
     hwcomposer.qcom \
-    android.hardware.memtrack@1.0-impl \
-    android.hardware.memtrack@1.0-service \
     android.hardware.graphics.mapper@2.0-impl \
-    android.hardware.media.omx@1.0-service \
     libOmxCore \
-    android.hardware.bluetooth@1.0-service-qti \
-    android.hardware.wifi@1.0-service \
+    android.hardware.bluetooth@1.0-service \
+    android.hardware.wifi-service \
     wpa_supplicant \
     hostapd \
-    android.hardware.gnss@2.1-service-qti \
+    android.hardware.gnss@2.1-service \
     android.hardware.health@2.1-service \
-    android.hardware.usb@1.1-service.wahoo \
-    android.hardware.light-service \
-    android.hardware.vibrator-service \
-    android.hardware.thermal@2.0-service.qti \
-    android.hardware.power-service-qti \
+    android.hardware.usb@1.3-service.basic \
+    android.hardware.light-service.lineage \
+    android.hardware.vibrator-service.legacy \
+    android.hardware.thermal@2.0-service.mock \
+    android.hardware.power-service.lineage-libperfmgr \
     android.hardware.sensors@1.0-service \
-    android.hardware.gatekeeper@1.0-service-qti \
-    android.hardware.keymaster@4.0-service-qti \
-    android.hardware.drm@1.3-service.clearkey \
+    android.hardware.gatekeeper@1.0-service.software \
+    android.hardware.keymaster@4.0-service \
     android.hardware.cas@1.2-service \
-    android.hardware.configstore@1.1-service \
-    android.hardware.dumpstate@1.1-service-lazy \
     android.hardware.atrace@1.0-service
 # Still proprietary blobs (proprietary-files.txt, donor vendor.img):
 # QCRIL/RIL/QMI/IMS, camera.msm8953+chromatix, Adreno EGL/Vulkan,
@@ -74,3 +68,15 @@ PRODUCT_PROPERTY_OVERRIDES += \
     sys.usb.controller=7000000.dwc3 \
     persist.sys.usb.config=adb
 $(call inherit-product-if-exists, vendor/samsung/a20s/a20s-vendor.mk)
+
+# QCOM CAF soong namespaces (LOS24 msm8953 audio/display/media + common)
+PRODUCT_SOONG_NAMESPACES += \
+    hardware/qcom-caf/msm8953 \
+    hardware/qcom-caf/common \
+    $(LOCAL_PATH)
+# Removed dead LOS24 packages: memtrack HIDL (AIDL apex only), media.omx
+# service, drm@1.3 clearkey (blob/AIDL elsewhere), configstore (gone),
+# dumpstate HIDL (gone). Thermal mock + gatekeeper software + keymaster
+# generic are compile placeholders, NOT hardware-correct - replace with
+# qti/blob services when donor blobs land. Wifi AIDL service needs
+# supplicant/hostapd AIDL wiring checked on device.

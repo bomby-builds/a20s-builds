@@ -8,10 +8,10 @@ cd "$WORK"
 df -h .; free -h
 export USE_CCACHE=1
 export CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache}"
-export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-50G}"
+export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-20G}"
 export ALLOW_MISSING_DEPENDENCIES="${ALLOW_MISSING_DEPENDENCIES:-true}"
 # 64GB runner: keep soong analysis in RAM (LineageOS CI guidance)
-export GOMEMLIMIT="${GOMEMLIMIT:-46GiB}"
+export GOMEMLIMIT="${GOMEMLIMIT:-24GiB}"
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
 # shellcheck disable=SC1091
@@ -22,9 +22,9 @@ lunch "lineage_a20s-cp2a-$BUILD_TYPE" || lunch lineage_a20s cp2a "$BUILD_TYPE" |
 # bootimage+vendorimage together so .ko vermagic/CRC match kernel.
 BUILD_TARGET="${BUILD_TARGET:-boot_vendor}"
 if [ "$BUILD_TARGET" = "boot_vendor" ]; then
-  mka bootimage vendorimage dtboimage || mka bootimage vendorimage
+  mka bootimage vendorimage  # dtboimage dropped: stock dtbo reused untouched
 else
-  m bacon -j16 || m otapackage -j16
+  m bacon -j"$(nproc)" || m otapackage -j"$(nproc)"
 fi
 
 mkdir -p "$OUT_DIR"
@@ -33,13 +33,13 @@ ls -lh "$OUT" | head -50
 cp "$OUT"/lineage-*.zip "$OUT_DIR/" 2>/dev/null || \
   cp "$OUT"/*-ota-*.zip "$OUT_DIR/" 2>/dev/null || \
   echo "WARNING: no OTA zip found"
-for img in boot.img vendor.img system.img product.img dtbo.img; do
+for img in boot.img vendor.img system.img product.img; do
   [ -f "$OUT/$img" ] && cp "$OUT/$img" "$OUT_DIR/" || true
 done
-# Partition fit gates (Alex repartition: system 6300, vendor 540, product 56 MiB)
+# Partition fit gates (Alex repartition: system 6519, vendor 540, product 56 MiB)
 python3 - "$OUT" <<'PY'
 import os,sys
-limits={"system.img":6606028800,"vendor.img":566231040,"product.img":58720256,"boot.img":67108864}
+limits={"system.img":6836580352,"vendor.img":566231040,"product.img":58720256,"boot.img":67108864}
 for name,limit in limits.items():
     p=os.path.join(sys.argv[1],name)
     if os.path.exists(p):

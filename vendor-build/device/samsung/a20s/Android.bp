@@ -1,2 +1,6 @@
 soong_namespace {
+    imports: [
+        "hardware/qcom-caf/msm8953",
+        "hardware/qcom-caf/common",
+    ],
 }
