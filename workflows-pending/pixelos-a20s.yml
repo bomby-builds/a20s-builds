@@ -1,0 +1,75 @@
+name: pixelos-a20s
+# PixelOS 17 QPR2 full ROM for Galaxy A20s on Blacksmith 16vCPU
+# (16 cores / 64GB / 750GB). Requires repo under a GitHub ORG with
+# Blacksmith app installed - personal accounts are not supported.
+# Free tier: 3000 2vCPU-min/mo = ~375 min at 16vCPU. Watch usage.
+# Repo layout assumed: vendor-build/ + pixelos-a20s/ + a20s-kernel/
+on:
+  workflow_dispatch:
+    inputs:
+      blob_vendor_img_url:
+        description: "Donor vendor.img URL for blobs. Empty = HALs-only first run."
+        required: false
+        default: ""
+      build_type:
+        description: "userdebug or user"
+        required: false
+        default: "userdebug"
+      kernel_repo_url:
+        description: "Kernel repo URL"
+        required: false
+        default: "https://github.com/bomby-muse/android_kernel_samsung_a20s"
+      kernel_branch:
+        description: "Kernel branch (fallback port if missing)"
+        required: false
+        default: "a20s-infinityx-4.9"
+jobs:
+  build:
+    runs-on: blacksmith-16vcpu-ubuntu-2404
+    timeout-minutes: 480
+    permissions:
+      contents: write
+    env:
+      WORK: /home/runner/pixelos
+      BLOB_VENDOR_IMG_URL: ${{ inputs.blob_vendor_img_url }}
+      BUILD_TYPE: ${{ inputs.build_type || 'userdebug' }}
+      KERNEL_REPO_URL: ${{ inputs.kernel_repo_url }}
+      KERNEL_BRANCH: ${{ inputs.kernel_branch }}
+      ALLOW_MISSING_DEPENDENCIES: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runner gate
+        run: |
+          df -h; free -h; nproc
+          AVAIL_KB=$(df --output=avail -k / | tail -1)
+          if [ "$AVAIL_KB" -lt 200000000 ]; then
+            echo "ERROR: <200GB free, full PixelOS sync+build will not fit"
+            exit 1
+          fi
+      - name: Install build deps (PixelOS guide)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential curl flex \
+            g++-multilib gcc-multilib git git-lfs gnupg gperf \
+            lib32ncurses-dev lib32readline-dev lib32z1-dev libelf-dev \
+            liblz4-tool libncurses-dev libssl-dev libxml2 libxml2-utils \
+            lzop openjdk-21-jdk pngcrush protobuf-compiler python3 repo \
+            unzip xsltproc zip zlib1g-dev ccache rsync
+      - name: ccache cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: a20s-pixelos-ccache-${{ github.run_id }}
+          restore-keys: a20s-pixelos-ccache-
+      - name: Sync PixelOS + inject trees
+        run: bash pixelos-a20s/scripts/prepare-tree.sh
+      - name: Build PixelOS
+        run: bash pixelos-a20s/scripts/build-pixelos.sh
+      - name: Publish to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="pixelos-a20s-$(date +%Y%m%d-%H%M)"
+          gh release create "$TAG" out-pixelos/* \
+            --title "PixelOS 17 QPR2 A20s $TAG" \
+            --notes "UNTESTED. lunch custom_a20s-cp4a-$BUILD_TYPE, m pixelos, Blacksmith 16vCPU. HALs compiled (msm8953 CAF lineage-24.0), blobs only if donor URL supplied. boot.img needs Samsung trailer signing before flash. System must fit 6300MiB, vendor 540MiB, product 56MiB - check SHA256SUMS/sizes. Permissive sepolicy, VNDK31 HIDL vendor."
