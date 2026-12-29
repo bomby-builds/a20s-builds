@@ -29,20 +29,6 @@
   <remove-project name="LineageOS/android_device_lineage_atv" optional="true" />
   <remove-project name="LineageOS/android_device_lineage_car" optional="true" />
 
-  <!-- msm8953 CAF HAL source, lineage-24.0-caf-msm8953 matches LineageOS 24.0 base -->
-  <remote name="lineageos" fetch="https://github.com/LineageOS" />
-  <project path="hardware/qcom-caf/msm8953/audio"
-           name="android_hardware_qcom_audio"
-           remote="lineageos"
-           revision="lineage-24.0-caf-msm8953" />
-  <project path="hardware/qcom-caf/msm8953/display"
-           name="android_hardware_qcom_display"
-           remote="lineageos"
-           revision="lineage-24.0-caf-msm8953" />
-  <project path="hardware/qcom-caf/msm8953/media"
-           name="android_hardware_qcom_media"
-           remote="lineageos"
-           revision="lineage-24.0-caf-msm8953" />
   <!-- Kernel is cloned separately by prepare-tree.sh (repo URL/branch
        are workflow inputs; bootstrap branch may not exist yet, with
        FP3+Samsung+port.sh fallback). Not a manifest project. -->
