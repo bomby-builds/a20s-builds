@@ -1,0 +1,43 @@
+name: bootstrap-coloros-audio-run
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack coloros-audio-run package
+        run: |
+          set -euxo pipefail
+          curl -fsSL "https://muse.ai/files/1459178463954736/1618454370329228/ajunn05utuxlfthw2mgw0wm2/coloros-audio-run.tar.gz" -o /tmp/pkg.tar.gz
+          ls -lh /tmp/pkg.tar.gz
+          mkdir -p /tmp/pkg
+          tar -tzf /tmp/pkg.tar.gz | head -200
+          tar -xzf /tmp/pkg.tar.gz -C /tmp/pkg
+          find /tmp/pkg -maxdepth 4 -print | sort | head -300
+          SRC=""
+          if [ -d /tmp/pkg/coloros-audio-run ]; then SRC=/tmp/pkg/coloros-audio-run; fi
+          if [ -z "$SRC" ]; then SRC=$(find /tmp/pkg -maxdepth 3 -type d -name coloros-audio-run | head -1); fi
+          test -n "$SRC"
+          rm -rf coloros-audio-run
+          cp -a "$SRC" ./coloros-audio-run
+          rm -rf coloros-audio-run/.git
+          WF=$(find coloros-audio-run -name 'coloros-audio-kernel.yml' | head -1)
+          if [ -z "$WF" ]; then WF=$(find coloros-audio-run -path '*workflows*' -name '*.yml' | head -1); fi
+          echo "workflow source: $WF"
+          test -n "$WF"
+          mkdir -p workflows-pending
+          cp "$WF" workflows-pending/coloros-audio-kernel.yml
+          find coloros-audio-run -maxdepth 3 -print | sort
+          head -80 workflows-pending/coloros-audio-kernel.yml
+      - name: Commit package
+        run: |
+          set -euxo pipefail
+          git config user.name "bomby-muse"
+          git config user.email "bomby@muse.ai"
+          git add coloros-audio-run workflows-pending/coloros-audio-kernel.yml
+          git status --short
+          git commit -m "Add coloros-audio-run package (workflow pending)"
+          git push
