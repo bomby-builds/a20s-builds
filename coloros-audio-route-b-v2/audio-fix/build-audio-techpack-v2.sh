@@ -1,0 +1,65 @@
+#!/bin/bash
+# Route B v2: rebuild SDM450 techpack audio vs TestKernel (GSI_PROFILE=1 kept).
+# Env: KERNEL_DIR (built, out/ exists), TECHPACK_SRC (techpack/audio), OUT.
+# Optional: MAKE_ARGS (toolchain vars exactly as kernel build used).
+set -euo pipefail
+KERNEL_DIR="${KERNEL_DIR:?}"; TECHPACK_SRC="${TECHPACK_SRC:?}"; OUT="${OUT:-$PWD/audio-out}"
+mkdir -p "$OUT"
+test -f "$KERNEL_DIR/out/Module.symvers" || { echo "kernel not built first (GSI_PROFILE=1)"; exit 1; }
+test -f "$TECHPACK_SRC/config/sdm450auto.conf" || { echo "not SDM450 techpack: $TECHPACK_SRC"; ls "$TECHPACK_SRC"; exit 1; }
+grep -rqi aw87329 "$TECHPACK_SRC" && echo "AW87329 source present" \
+  || echo "WARN: no AW87329 source (expected for mirror; Samsung zip preferred)"
+
+rm -rf "$KERNEL_DIR/techpack/audio"
+mkdir -p "$KERNEL_DIR/techpack"
+cp -a "$TECHPACK_SRC" "$KERNEL_DIR/techpack/audio"
+# In-tree Kbuild hardcodes AUDIO_ROOT=$(pwd)/kernel/msm-4.9/techpack/audio; fix.
+grep -rl 'kernel/msm-4.9' "$KERNEL_DIR/techpack/audio" --include=Kbuild | while read -r f; do
+  sed -i 's|$(shell pwd)/kernel/msm-4.9|$(srctree)|g' "$f"; echo "patched AUDIO_ROOT: $f"
+done
+
+# Config fragment: sdm450auto.conf is all =y (built-in); modules need =m.
+# Only the 23 mirror-covered modules; no aw8864/fs16xx/tfa98xx/dolby extras.
+cat >> "$KERNEL_DIR/out/.config" <<'EOF'
+CONFIG_SND_SOC_SDM450=m
+CONFIG_SND_SOC_EXT_CODEC_SDM450=m
+CONFIG_SND_SOC_QDSP6V2=m
+CONFIG_SND_SOC_MSM_QDSP6V2_INTF=m
+CONFIG_MSM_QDSP6V2_CODECS=m
+CONFIG_MSM_QDSP6_APRV2=m
+CONFIG_MSM_QDSP6_NOTIFIER=m
+CONFIG_MSM_ADSP_LOADER=m
+CONFIG_MSM_ULTRASOUND=m
+CONFIG_SND_SOC_CPE=m
+CONFIG_SND_SOC_WCD_CPE=m
+CONFIG_SND_SOC_ANALOG_CDC=m
+CONFIG_SND_SOC_DIGITAL_CDC_LEGACY=m
+CONFIG_SND_SOC_WCD9335=m
+CONFIG_SND_SOC_WCD9XXX_V2=m
+CONFIG_WCD9XXX_CODEC_CORE=m
+CONFIG_SND_SOC_WCD_MBHC=m
+CONFIG_SND_SOC_WSA881X=m
+CONFIG_SND_SOC_WSA881X_ANALOG=m
+CONFIG_SND_SOC_MSM_HDMI_CODEC_RX=m
+CONFIG_SND_SOC_MSM_STUB=m
+CONFIG_PINCTRL_WCD=m
+CONFIG_SOUNDWIRE=m
+CONFIG_SOUNDWIRE_WCD_CTRL=m
+EOF
+cd "$KERNEL_DIR"
+# shellcheck disable=SC2086
+make ARCH=arm64 O=out ${MAKE_ARGS:-} olddefconfig
+grep -E '^CONFIG_(SND_SOC_SDM450|SND_SOC_QDSP6V2)=' out/.config || \
+  { echo "BLOCKER: audio configs dropped by olddefconfig (missing Kconfig symbols/deps)"; exit 1; }
+# shellcheck disable=SC2086
+make ARCH=arm64 O=out ${MAKE_ARGS:-} modules -j"$(nproc)"
+
+# Rename *_dlkm.ko -> vendor audio_*.ko names
+declare -A MAP=( [machine]=machine_sdm450 [machine_ext]=machine_ext_sdm450 )
+count=0
+while read -r ko; do
+  base=$(basename "$ko" _dlkm.ko); dest="${MAP[$base]:-$base}"
+  cp "$ko" "$OUT/audio_${dest}.ko"; count=$((count+1))
+done < <(find out/techpack/audio -name '*_dlkm.ko')
+ls -l "$OUT"; echo "built $count modules (expect 23 mirror + AW87329 separate = 24)"
+[ "$count" -ge 23 ] || { echo "BLOCKER: fewer than 23 audio modules built"; exit 1; }

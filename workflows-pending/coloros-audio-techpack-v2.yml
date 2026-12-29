@@ -1,0 +1,84 @@
+name: coloros-audio-techpack-v2
+# Route B: GSI_PROFILE=1 kept, rebuild audio, every CRC must match.
+# source_mode=sdm450-mirror needs NO Samsung zip (23/24 modules, no AW87329).
+on:
+  workflow_dispatch:
+    inputs:
+      runner: {default: sengi-basic-8-ubuntu-2404}
+      source_mode: {default: samsung}  # Samsung Platform audio-kernel incl AW87329
+      samsung_opensource_url: {default: ""}
+      report_only: {default: "true"}
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deps + libtinfo5 compat
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio
+          for n in libtinfo libncurses libncursesw; do
+            so=$(ls /usr/lib/x86_64-linux-gnu/$n.so.6 2>/dev/null || true)
+            [ -n "$so" ] && sudo ln -sf "$so" /usr/lib/x86_64-linux-gnu/$n.so.5
+          done
+      - name: Fetch techpack source
+        run: |
+          if [ "${{ inputs.source_mode }}" = samsung ]; then
+            mkdir -p /tmp/samsung
+            T=$(find . -name samsung-audio-kernel.tar.gz | head -1)
+            if [ -n "$T" ]; then tar xzf "$T" -C /tmp/samsung;
+            elif [ -n "${{ inputs.samsung_opensource_url }}" ]; then
+              curl -fL --retry 3 -o /tmp/samsung.zip "${{ inputs.samsung_opensource_url }}"
+              cd /tmp/samsung && unzip -q /tmp/samsung.zip; for t in $(find . -name 'Platform.tar.gz'); do tar xzf "$t" vendor/qcom/opensource/audio-kernel; done; cd $GITHUB_WORKSPACE
+            else echo "BLOCKER: no samsung-audio-kernel.tar.gz in repo"; exit 1; fi
+            TP=$(find /tmp/samsung -type d -name audio-kernel | head -1)
+            test -n "$TP" || { echo "BLOCKER: no audio-kernel"; exit 1; }
+          else
+            git clone --filter=blob:none --sparse \
+              https://github.com/ifoodplayer/android_kernel_samsung_sdm450 /tmp/sdm450
+            git -C /tmp/sdm450 checkout cae495d1cb5eb5ae029550f71d5fdac2e92ee916
+            git -C /tmp/sdm450 sparse-checkout set techpack/audio
+            TP=/tmp/sdm450/techpack/audio
+          fi
+          echo "TECHPACK_SRC=$TP" >> "$GITHUB_ENV"
+          find "$TP" \( -iname '*aw87329*' -o -iname '*sdm450*' \) | tee /tmp/techpack-gate.txt
+          grep -qi aw87329 /tmp/techpack-gate.txt || echo "WARN: AW87329 missing - reimplement or Samsung zip (see ROUTE-B-FALLBACK.md)"
+      - name: Clone TestKernel + toolchains
+        run: |
+          git clone --depth=1 -b a20s-modern-backports https://github.com/ShortRifter/TestKernel kernel
+          mkdir -p kernel/toolchain/llvm-arm-toolchain-ship kernel/toolchain/gcc/linux-x86/aarch64
+          git clone --depth=1 --filter=blob:none --sparse -b android11-release \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 /tmp/clang-prebuilt
+          git -C /tmp/clang-prebuilt sparse-checkout set clang-r377782c
+          ln -s /tmp/clang-prebuilt/clang-r377782c kernel/toolchain/llvm-arm-toolchain-ship/10.0
+          git clone --depth=1 -b android10-release \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 \
+            kernel/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
+          grep -nE 'CROSS_COMPILE|CLANG|LLVM|CC=|MAKE_ARGS|O=out' kernel/build_kernel.sh | tee toolchain-env.txt || true
+      - name: Build kernel (GSI_PROFILE=1, no ABI compat)
+        env: {GSI_PROFILE: "1", AUDIO_ABI_COMPAT: "0"}
+        run: cd kernel && ./build_kernel.sh
+      - name: Build audio modules (same kernel)
+        env: {GSI_PROFILE: "1", AUDIO_ABI_COMPAT: "0"}
+        run: |
+          S=a20s-coloros15-port/audio-fix/build-audio-techpack-v2.sh
+          [ -f "$S" ] || S=coloros-audio-run/audio-fix/build-audio-techpack-v2.sh
+          KERNEL_DIR=$PWD/kernel TECHPACK_SRC=$TECHPACK_SRC OUT=$PWD/audio-out bash "$S"
+      - name: CRC audit gate (every CRC must match)
+        run: |
+          A=a20s-coloros15-port/audio-fix/audit-all-ko-crc.py
+          [ -f "$A" ] || A=coloros-audio-run/audio-fix/audit-all-ko-crc.py
+          python3 "$A" audio-out kernel/out/Module.symvers \
+            ${{ inputs.report_only == 'true' && '--report-only' || '' }} | tee crc-audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coloros-audio-route-b-v2
+          path: |
+            audio-out/
+            crc-audit.txt
+            toolchain-env.txt
+            /tmp/techpack-gate.txt
+            kernel/out/Module.symvers
+            kernel/out/.config
