@@ -48,11 +48,11 @@ CONFIG_SOUNDWIRE_WCD_CTRL=m
 EOF
 cd "$KERNEL_DIR"
 # shellcheck disable=SC2086
-make ARCH=arm64 O=out ${MAKE_ARGS:-} olddefconfig
+find techpack -maxdepth 3 -name 'Kconfig*' | sort; grep -R -n -A3 -E '^config (SND_SOC_SDM450|SND_SOC_QDSP6V2|SND_SOC_WCD9335|SOUNDWIRE)$' techpack --include='Kconfig*' | head -n 200 || true; grep -R -l -E 'depends on.*(ARCH_QCOM|ARCH_MSM)' techpack --include='Kconfig*' | xargs -r sed -i -E '/depends on.*(ARCH_QCOM|ARCH_MSM)/d'; grep -q 'techpack/audio/Kconfig' sound/Kconfig || echo 'source "techpack/audio/Kconfig"' >> sound/Kconfig; grep -q 'techpack/audio' Makefile || echo 'obj-$(CONFIG_SND_SOC_SDM450) += techpack/audio/' >> Makefile; head -n 80 techpack/audio/Kconfig || true; make ARCH=arm64 O=out ${MAKE_ARGS:-} olddefconfig
 grep -E '^CONFIG_(SND_SOC_SDM450|SND_SOC_QDSP6V2)=' out/.config || \
   { echo "BLOCKER: audio configs dropped by olddefconfig (missing Kconfig symbols/deps)"; exit 1; }
 # shellcheck disable=SC2086
-make ARCH=arm64 O=out ${MAKE_ARGS:-} modules -j"$(nproc)"
+find techpack -maxdepth 3 -name 'Kconfig*' | sort; grep -R -n -A3 -E '^config (SND_SOC_SDM450|SND_SOC_QDSP6V2|SND_SOC_WCD9335|SOUNDWIRE)$' techpack --include='Kconfig*' | head -n 200 || true; grep -R -l -E 'depends on.*(ARCH_QCOM|ARCH_MSM)' techpack --include='Kconfig*' | xargs -r sed -i -E '/depends on.*(ARCH_QCOM|ARCH_MSM)/d'; grep -q 'techpack/audio/Kconfig' sound/Kconfig || echo 'source "techpack/audio/Kconfig"' >> sound/Kconfig; grep -q 'techpack/audio' Makefile || echo 'obj-$(CONFIG_SND_SOC_SDM450) += techpack/audio/' >> Makefile; head -n 80 techpack/audio/Kconfig || true; make ARCH=arm64 O=out ${MAKE_ARGS:-} modules -j"$(nproc)"
 
 # Rename *_dlkm.ko -> vendor audio_*.ko names
 declare -A MAP=( [machine]=machine_sdm450 [machine_ext]=machine_ext_sdm450 )
