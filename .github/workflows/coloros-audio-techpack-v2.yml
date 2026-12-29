@@ -62,13 +62,13 @@ jobs:
       - name: Build audio modules (same kernel)
         env: {GSI_PROFILE: "1", AUDIO_ABI_COMPAT: "0"}
         run: |
-          S=a20s-coloros15-port/audio-fix/build-audio-techpack-v2.sh
-          [ -f "$S" ] || S=coloros-audio-run/audio-fix/build-audio-techpack-v2.sh
+          S=coloros-audio-route-b-v2/audio-fix/build-audio-techpack-v2.sh
+          [ -f "$S" ] || S=coloros-audio-route-b-v2/audio-fix/build-audio-techpack-v2.sh
           KERNEL_DIR=$PWD/kernel TECHPACK_SRC=$TECHPACK_SRC OUT=$PWD/audio-out bash "$S"
       - name: CRC audit gate (every CRC must match)
         run: |
-          A=a20s-coloros15-port/audio-fix/audit-all-ko-crc.py
-          [ -f "$A" ] || A=coloros-audio-run/audio-fix/audit-all-ko-crc.py
+          A=coloros-audio-route-b-v2/audio-fix/audit-all-ko-crc.py
+          [ -f "$A" ] || A=coloros-audio-route-b-v2/audio-fix/audit-all-ko-crc.py
           python3 "$A" audio-out kernel/out/Module.symvers \
             ${{ inputs.report_only == 'true' && '--report-only' || '' }} | tee crc-audit.txt
       - uses: actions/upload-artifact@v4
