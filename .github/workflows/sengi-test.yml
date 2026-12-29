@@ -1,0 +1,18 @@
+name: sengi-test
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: sengi-basic-8-ubuntu-2404
+    steps:
+      - name: Specs
+        run: |
+          echo "=== nproc ==="
+          nproc
+          echo "=== free -h ==="
+          free -h
+          echo "=== df -h ==="
+          df -h
+          echo "=== uname -a ==="
+          uname -a
+          echo "=== lscpu ==="
+          lscpu | head -n 30
