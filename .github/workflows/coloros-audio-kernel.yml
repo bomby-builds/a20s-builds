@@ -25,8 +25,8 @@ jobs:
           kernel/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc --version | head -1
           kernel/toolchain/llvm-arm-toolchain-ship/10.0/bin/clang --version | head -1
           if [ ! -x kernel/tools/dtc ]; then mkdir -p kernel/tools; ln -sf "$(command -v dtc)" kernel/tools/dtc; fi
-      - name: Build kernel AUDIO_ABI_COMPAT=1 GSI_PROFILE=0
-        run: cd kernel && GSI_PROFILE=0 AUDIO_ABI_COMPAT=1 ./build_kernel.sh
+      - name: Build kernel AUDIO_ABI_COMPAT=1
+        run: cd kernel && AUDIO_ABI_COMPAT=1 ./build_kernel.sh
       - name: Audit EVERY vendor .ko vs Module.symvers (zero mismatches gate)
         run: python3 coloros-audio-run/audio-fix/audit-all-ko-crc.py coloros-audio-run/vendor/lib/modules kernel/out/Module.symvers ${{ inputs.report_only == 'true' && '--report-only' || '' }} | tee crc-audit.txt
       - name: Package kernel outputs and CRC audit
