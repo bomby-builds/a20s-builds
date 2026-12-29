@@ -16,7 +16,9 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev device-tree-compiler zip cpio kmod python3 xz-utils lz4
+          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev device-tree-compiler zip cpio kmod python3 xz-utils lz4 libtinfo6 libncurses6
+          for lib in libtinfo libncurses libncursesw; do sudo ln -sf /usr/lib/x86_64-linux-gnu/${lib}.so.6 /usr/lib/x86_64-linux-gnu/${lib}.so.5; done
+          sudo ldconfig
           mkdir -p kernel/toolchain/gcc/linux-x86/aarch64 kernel/toolchain/llvm-arm-toolchain-ship
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 kernel/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
           git clone --depth=1 https://github.com/proprietary-stuff/llvm-arm-toolchain-ship-10.0 kernel/toolchain/llvm-arm-toolchain-ship/10.0
