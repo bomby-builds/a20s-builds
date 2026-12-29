@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -L -o /tmp/trees.tar.gz "https://muse.ai/files/1459178463954736/1744447100532592/3d0vdx0oy1t4f3zwqqdoacf4/lineage-trees-v2.tar.gz"
+          curl -L -o /tmp/trees.tar.gz "https://muse.ai/files/1459178463954736/1234223469178894/pfc7qmjbpsz71zag6d7inx7h/lineage-trees-v3.tar.gz"
           tar xzf /tmp/trees.tar.gz
           mkdir -p workflows-pending
           cp lineage-a20s/.github/workflows/lineage-a20s.yml workflows-pending/
@@ -17,5 +17,5 @@ jobs:
           git config user.name bomby-muse
           git config user.email bomby@muse.ai
           git add lineage-a20s pixelos-a20s workflows-pending vendor-build
-          git commit -m "add LineageOS 24 + PixelOS A20s build packages v2" || echo "nothing to commit"
+          git commit -m "add LineageOS 24 + PixelOS A20s build packages v3" || echo "nothing to commit"
           git push
