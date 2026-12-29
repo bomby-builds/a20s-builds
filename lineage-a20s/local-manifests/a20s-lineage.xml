@@ -39,4 +39,16 @@
   <remove-project name="LineageOS/android_hardware_qcom-caf_common" path="hardware/qcom-caf/common" optional="true" />
   <project path="hardware/qcom-caf/msm8953/display" name="LineageOS/android_hardware_qcom_display" remote="github" revision="lineage-24.0-caf-msm8953" />
   <project path="hardware/qcom-caf/common" name="LineageOS/android_hardware_qcom-caf_common" remote="github" revision="lineage-24.0" />
+  <!-- 429 trim: unneeded googlesource projects -->
+  <remove-project name="platform/external/vboot_reference" optional="true" />
+  <remove-project name="platform/sdk" optional="true" />
+  <remove-project name="platform/system/acpi/bert_collector" optional="true" />
+  <remove-project name="platform/system/software_defined_vehicle/automotive_services" optional="true" />
+  <remove-project name="platform/system/software_defined_vehicle/common" optional="true" />
+  <remove-project name="platform/system/software_defined_vehicle/health_monitor" optional="true" />
+  <remove-project name="platform/tools/tradefederation/prebuilts" optional="true" />
+  <remove-project name="platform/tools/treble" optional="true" />
+  <remove-project name="trusty/device/common" optional="true" />
+  <remove-project name="trusty/device/desktop" optional="true" />
+  <remove-project name="trusty/device/nxp/imx7d" optional="true" />
 </manifest>

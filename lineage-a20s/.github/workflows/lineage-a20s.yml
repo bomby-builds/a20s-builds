@@ -42,6 +42,8 @@ jobs:
       KERNEL_BRANCH: ${{ inputs.kernel_branch }}
       ALLOW_MISSING_DEPENDENCIES: "true"
       BUILD_TARGET: ${{ inputs.build_target }}
+      GH_TOKEN: ${{ github.token }}
+      GITCOOKIES: ${{ secrets.GITCOOKIES }}
     steps:
       - uses: actions/checkout@v4
       - name: Free disk (GitHub runner fallback)
@@ -80,6 +82,7 @@ jobs:
       - name: Publish to Release
         env:
           GH_TOKEN: ${{ github.token }}
+      GITCOOKIES: ${{ secrets.GITCOOKIES }}
         run: |
           TAG="lineage-a20s-$(date +%Y%m%d-%H%M)"
           gh release create "$TAG" out-lineage/* \

@@ -19,6 +19,15 @@ if ! command -v repo >/dev/null; then
 fi
 git config --global user.email "bomby@muse.ai"
 git config --global user.name "bomby-muse"
+# Authenticated googlesource avoids anonymous 429 quota
+if [ -n "${GITCOOKIES:-}" ]; then
+  printf '%s\n' "$GITCOOKIES" > "$HOME/.gitcookies"; chmod 600 "$HOME/.gitcookies"
+  git config --global http.cookiefile "$HOME/.gitcookies"
+fi
+# Authenticated GitHub fetches avoid 429 rate limit on repo sync
+if [ -n "${GH_TOKEN:-}" ]; then
+  git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+fi
 
 repo init --depth=1 --no-repo-verify --git-lfs \
   -u https://github.com/LineageOS/android.git \
@@ -27,8 +36,12 @@ repo init --depth=1 --no-repo-verify --git-lfs \
 mkdir -p .repo/local_manifests
 cp "$REPO_ROOT/lineage-a20s/local-manifests/a20s-lineage.xml" \
    .repo/local_manifests/a20s-lineage.xml
-repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune \
-  --force-sync -j16
+for attempt in 1 2 3; do
+  repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune \
+    --force-sync -j4 && break
+  echo "repo sync attempt $attempt failed (429?), retry in 60s"
+  sleep 60
+done
 df -h .; du -sh . || true
 
 # Sanity: LineageOS common config path
