@@ -14,15 +14,8 @@ jobs:
           import pathlib
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          line="sed -i '/_LINUX_SOUNDWIRE_H/d' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h; sed -i '1i #pragma once' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h"
-          if line not in s:
-              lines=s.splitlines(); out=[]; done=False
-              for l in lines:
-                  out.append(l)
-                  if not done and 'grep -c dev_num' in l:
-                      out.append(line); done=True
-              assert done
-              s='\n'.join(out)+'\n'
+          assert '#include <linux/soundwire.h>' in s
+          s=s.replace('#include <linux/soundwire.h>', '#include "../include/soc/soundwire.h"')
           p.write_text(s)
           PY
           grep -n soundwire coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
@@ -31,5 +24,5 @@ jobs:
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "fix v3: strip soundwire header guard" || exit 0
+          git commit -m "fix v3: relative soundwire include in regmap-swr" || exit 0
           git push
