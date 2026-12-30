@@ -16,8 +16,8 @@ jobs:
           s=p.read_text()
           line="curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h\n"
           if 'wcd934x_irq.h https' not in s:
-              anchor='rm -rf techpack/audio/asoc/codecs/wcd9xxx-v2'
-              assert anchor in s
+              anchor='# pinctrl-wcd.c does'
+              assert anchor in s, 'anchor missing'
               s=s.replace(anchor, '# Samsung source lacks wcd934x/; wcd9xxx-rst.c needs its irq enum header.\n'+line+anchor, 1)
               p.write_text(s)
           PY
