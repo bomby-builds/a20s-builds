@@ -15,4 +15,4 @@ export FOX_RECOVERY_INSTALL_PARTITION="/dev/block/bootdevice/by-name/recovery"
 export FOX_RECOVERY_SYSTEM_PARTITION="/dev/block/bootdevice/by-name/system"
 export FOX_RECOVERY_VENDOR_PARTITION="/dev/block/bootdevice/by-name/vendor"
 export FOX_RECOVERY_BOOT_PARTITION="/dev/block/bootdevice/by-name/boot"
-add_lunch_combo twrp_a20s-eng
+# Lunch combos are declared via COMMON_LUNCH_CHOICES in AndroidProducts.mk
