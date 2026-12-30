@@ -144,7 +144,7 @@ for s in $SYMBOLS; do
     printf 'config %s\n\ttristate "%s"\n' "$s" "$s" >> techpack/audio/Kconfig
   fi
 done
-sed -i "/^config SOUNDWIRE$/a\tselect REGMAP_SWR" techpack/audio/Kconfig
+sed -i "/^config SOUNDWIRE$/a select REGMAP_SWR" techpack/audio/Kconfig
 grep -q 'techpack/audio/Kconfig' sound/Kconfig || \
   echo 'source "techpack/audio/Kconfig"' >> sound/Kconfig
 for s in $SYMBOLS; do echo "CONFIG_$s=m" >> out/.config; done
