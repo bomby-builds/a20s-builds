@@ -35,7 +35,7 @@ CONFIG_MODULE_SIG_ALL=y
 # vendor/firmware - vendor task, not kernel). Donor HS50 touch set kept
 # (ILI_HS50/NOVA/HIMAX) for panel variants; ILI is bool, built-in.
 CONFIG_TOUCHSCREEN_ILI=y
-CONFIG_TOUCHSCREEN_ILI_HS50=y
+# CONFIG_TOUCHSCREEN_ILI_HS50 is not set
 CONFIG_TOUCHSCREEN_NOVA_HS50=y
 
 # --- Panel: FB_MSM_MDSS generic + stock A20s dtbo overlay.
