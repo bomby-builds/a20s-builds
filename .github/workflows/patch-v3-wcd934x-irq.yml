@@ -1,9 +1,11 @@
 name: patch-v3-wcd934x-irq
-on: {workflow_dispatch: {}}
-permissions: {contents: write}
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   patch:
-        runs-on: sengi-basic-8-ubuntu-2404
+    runs-on: sengi-basic-8-ubuntu-2404
     steps:
       - uses: actions/checkout@v4
       - run: |
