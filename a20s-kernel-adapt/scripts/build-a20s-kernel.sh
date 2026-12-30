@@ -30,7 +30,7 @@ if [ -f "$PKG_DIR/audio-fix/samsung-audio-kernel.tar.gz" ]; then
   AK=$(find /tmp/sam-audio -type d -name audio-kernel | head -1)
   test -n "$AK" && test -f "$AK/asoc/aw87329_audio.c" \
     || { echo "BLOCKER: Samsung tarball lacks audio-kernel/asoc/aw87329_audio.c"; exit 1; }
-  mv techpack/audio techpack/audio.donor; cp -a "$AK" techpack/audio
+  mv techpack/audio /tmp/audio.donor; cp -a "$AK" techpack/audio
   echo "injected Samsung audio-kernel -> techpack/audio"
 else
   echo "BLOCKER: audio-fix/samsung-audio-kernel.tar.gz missing from package"; exit 1
