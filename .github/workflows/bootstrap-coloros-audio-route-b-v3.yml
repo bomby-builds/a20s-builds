@@ -1,0 +1,57 @@
+name: bootstrap-coloros-audio-route-b-v3
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  push:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, extract, stage and push package
+        env:
+          PKG_URL: https://muse.ai/files/1459178463954736/1753600572892639/ijpjeyaneixqew6pj2jg71ky/coloros-audio-route-b-v3.tar.gz
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 -o /tmp/pkg.tar.gz "$PKG_URL"
+          ls -l /tmp/pkg.tar.gz
+          sha256sum /tmp/pkg.tar.gz
+          tar tzf /tmp/pkg.tar.gz | tee /tmp/tar-list.txt
+          wc -l /tmp/tar-list.txt
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          tar xzf /tmp/pkg.tar.gz -C /tmp/extract
+          echo "=== extracted tree ==="
+          find /tmp/extract -maxdepth 4 -print | sort
+          SRC=/tmp/extract
+          if [ ! -d "$SRC/coloros-audio-route-b-v3" ]; then
+            inner=$(find /tmp/extract -mindepth 1 -maxdepth 3 -type d -name coloros-audio-route-b-v3 | head -n1 || true)
+            if [ -n "$inner" ]; then SRC=$(dirname "$inner"); fi
+          fi
+          echo "SRC=$SRC"
+          ls -la "$SRC"
+          test -d "$SRC/coloros-audio-route-b-v3"
+          cp -a "$SRC/coloros-audio-route-b-v3" .
+          if [ -d "$SRC/workflows-pending" ]; then
+            mkdir -p workflows-pending
+            cp -a "$SRC/workflows-pending/." workflows-pending/
+          fi
+          if [ -d "$SRC/.github/workflows" ]; then
+            mkdir -p workflows-pending
+            cp -a "$SRC/.github/workflows/." workflows-pending/
+          fi
+          # Copy any other top-level package files except staged workflow sources
+          find "$SRC" -mindepth 1 -maxdepth 1 ! -name coloros-audio-route-b-v3 ! -name workflows-pending ! -name .github -exec cp -a {} . \; || true
+          echo "=== repo package tree ==="
+          find coloros-audio-route-b-v3 -maxdepth 3 -print | sort
+          echo "=== workflows-pending ==="
+          ls -la workflows-pending/ || true
+          for f in workflows-pending/*v3* workflows-pending/*coloros*; do [ -f "$f" ] && { echo "--- $f ---"; cat "$f"; }; done
+          echo "=== README heads ==="
+          head -n 200 coloros-audio-route-b-v3/README* 2>/dev/null || true
+          git config user.name "bomby-builds bootstrap"
+          git config user.email "bootstrap@bomby-builds.invalid"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "coloros-audio-route-b-v3: bootstrap package (workflow staged in workflows-pending)"
+          git push
