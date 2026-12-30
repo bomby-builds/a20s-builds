@@ -1,6 +1,6 @@
 name: coloros-audio-techpack-v3
 # Installed from coloros-audio-route-b-v3/audio-fix/.github/workflows/
-# File lookups pinned to the v3 package (repo holds older copies).
+# File lookups pinned to the v3 package; Sengi label fixed to sengi-basic-8-ubuntu-2404.
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
       runner:
         description: "Runner label"
         type: string
-        default: "sengi-basic-8"
+        default: "sengi-basic-8-ubuntu-2404"
 permissions:
   contents: read
 jobs:
