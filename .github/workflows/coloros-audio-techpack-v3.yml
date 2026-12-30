@@ -29,7 +29,7 @@ jobs:
           ls -la "$PKG"
           for f in "$PKG/build-audio-techpack-v3.sh" "$PKG/pack-boot.py" "$PKG/audit-all-ko-crc.py" "$PKG/samsung-audio-kernel.tar.gz"; do test -f "$f"; done
           ls -la coloros-audio-run/vendor/etc/init/hw/ coloros-audio-run/vendor/firmware/ || true
-      - name: Build audio techpack modules (v3: CONFIG_KALLSYMS=y)
+      - name: "Build audio techpack modules (v3 CONFIG_KALLSYMS=y)"
         run: |
           set -eux
           bash "$PKG/build-audio-techpack-v3.sh" "$GITHUB_WORKSPACE/$PKG/samsung-audio-kernel.tar.gz"
