@@ -46,7 +46,7 @@ CONFIG_PINCTRL_WCD=m
 CONFIG_SOUNDWIRE=m
 CONFIG_SOUNDWIRE_WCD_CTRL=m
 EOF
-cd "$KERNEL_DIR"
+cd "$KERNEL_DIR"; MAKE_ARGS="CROSS_COMPILE=$KERNEL_DIR/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android- REAL_CC=$KERNEL_DIR/toolchain/llvm-arm-toolchain-ship/10.0/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- DTC_EXT=$KERNEL_DIR/tools/dtc CONFIG_BUILD_ARM64_DT_OVERLAY=y LOCALVERSION="; echo "MAKE_ARGS=$MAKE_ARGS"
 # shellcheck disable=SC2086
 find techpack -maxdepth 3 -name 'Kconfig*' | sort || true; grep -RhoE 'CONFIG_[A-Z0-9_]+' techpack --include='Kbuild' | sort -u || true; grep -R -n -A3 -E '^config (SND_SOC_SDM450|SND_SOC_QDSP6V2|SND_SOC_WCD9335|SOUNDWIRE)$' techpack --include='Kconfig*' | head -n 200 || true; grep -R -l -E 'depends on.*(ARCH_QCOM|ARCH_MSM)' techpack --include='Kconfig*' | xargs -r sed -i -E '/depends on.*(ARCH_QCOM|ARCH_MSM)/d' || true; grep -q 'techpack/audio/Kconfig' sound/Kconfig || echo 'source "techpack/audio/Kconfig"' >> sound/Kconfig; grep -q 'techpack/audio' Makefile || echo 'obj-$(CONFIG_SND_SOC_SDM450) += techpack/audio/' >> Makefile; [ -f techpack/audio/Kconfig ] || printf 'config %s
 	tristate "%s"
