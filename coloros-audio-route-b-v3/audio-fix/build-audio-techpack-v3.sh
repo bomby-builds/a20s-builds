@@ -95,7 +95,7 @@ curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h https://raw.githu
 # REGMAP_SWR=m: kernel regmap Makefile wants missing regmap-swr.c;
 # techpack soc/regmap-swr.c is the implementation, needs swr_device.
 mkdir -p include/linux/soundwire
-curl -fsSL -o include/linux/soundwire/soundwire.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/include/linux/soundwire/soundwire.h
+curl -fsSL -o include/linux/soundwire/soundwire.h https://raw.githubusercontent.com/xiaomi-sdm660/android_kernel_xiaomi_sdm660/5ce3bc43631dca83f6081757c8982c2d5f6e017c/include/linux/soundwire/soundwire.h
 sed -i '/regmap-swr/d' drivers/base/regmap/Makefile
 # pinctrl-wcd.c does #include "core.h" / "pinctrl-utils.h" (drivers/pinctrl).
 # Give soc/ that include path instead of editing the source.
