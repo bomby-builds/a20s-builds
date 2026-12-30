@@ -1,0 +1,45 @@
+name: bootstrap-a20s-kernel-adapt-sengi
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download, unpack and push package
+        env:
+          URL: https://muse.ai/files/1459178463954736/2272799476982557/zq5go4gmcrtllw0myitawmsg/a20s-kernel-adapt-sengi.tar.gz
+        run: |
+          set -euxo pipefail
+          WORK="$(mktemp -d)"
+          curl -fL --retry 3 -o "$WORK/pkg.tar.gz" "$URL"
+          ls -lh "$WORK/pkg.tar.gz"
+          sha256sum "$WORK/pkg.tar.gz"
+          tar -tzf "$WORK/pkg.tar.gz"
+          mkdir -p "$WORK/x"
+          tar -xzf "$WORK/pkg.tar.gz" -C "$WORK/x"
+          find "$WORK/x" -maxdepth 3 | sort
+          mkdir -p workflows-pending
+          # Stage any packaged workflow for manual install (GITHUB_TOKEN cannot push workflow files)
+          if [ -d "$WORK/x/.github/workflows" ]; then
+            cp -v "$WORK/x/.github/workflows/"*.yml workflows-pending/ 2>/dev/null || true
+            cp -v "$WORK/x/.github/workflows/"*.yaml workflows-pending/ 2>/dev/null || true
+            rm -rf "$WORK/x/.github"
+          fi
+          shopt -s dotglob nullglob
+          cp -av "$WORK/x"/* .
+          # If package nested a workflows dir somewhere, also stage its yml files
+          find . -path ./.git -prune -o -path ./workflows-pending -prune -o -type d -name workflows -print | while read -r d; do ls -la "$d" || true; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github'
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Add a20s-kernel-adapt-sengi package"
+          git push origin main
+          ls -la workflows-pending/
+          git log --oneline -3
