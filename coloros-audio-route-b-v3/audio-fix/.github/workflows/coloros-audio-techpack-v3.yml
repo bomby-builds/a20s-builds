@@ -1,0 +1,107 @@
+name: coloros-audio-techpack-v3
+# Route B v3: GSI_PROFILE=1 kept, rebuild Samsung SDM450 n9 audio incl.
+# AW87329 against TestKernel, ship matching boot.img + 25 audio_*.ko.
+# Fixes run 52650366365 empty modules (see DIAGNOSIS-V3.md in package).
+# Gates (always, incl. report_only): sources not truncated, 25 modules,
+# every .text > 0, total CRC symbols > 100. report_only only downgrades
+# the CRC mismatch/missing classification, never the empty-module gate.
+on:
+  workflow_dispatch:
+    inputs:
+      runner: {default: sengi-basic-8-ubuntu-2404}
+      report_only: {default: "true"}
+      boot_cmdline: {default: ""}
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deps + libtinfo5 compat
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio
+          for n in libtinfo libncurses libncursesw; do
+            so=$(ls /usr/lib/x86_64-linux-gnu/$n.so.6 2>/dev/null || true)
+            [ -n "$so" ] && sudo ln -sf "$so" /usr/lib/x86_64-linux-gnu/$n.so.5
+          done
+      - name: Fetch Samsung techpack (incl AW87329, required)
+        run: |
+          mkdir -p /tmp/samsung
+          T=$(find . -name samsung-audio-kernel.tar.gz | head -1)
+          [ -n "$T" ] || { echo "BLOCKER: no samsung-audio-kernel.tar.gz in repo"; exit 1; }
+          tar xzf "$T" -C /tmp/samsung
+          TP=$(find /tmp/samsung -type d -name audio-kernel | head -1)
+          test -n "$TP" && test -f "$TP/asoc/aw87329_audio.c" \
+            || { echo "BLOCKER: Samsung techpack lacks AW87329 source"; exit 1; }
+          echo "TECHPACK_SRC=$TP" >> "$GITHUB_ENV"
+          find "$TP" \( -iname '*aw87329*' -o -iname '*sdm450*' \) | tee /tmp/techpack-gate.txt
+      - name: Clone TestKernel + toolchains
+        run: |
+          git clone --depth=1 -b a20s-modern-backports https://github.com/ShortRifter/TestKernel kernel
+          mkdir -p kernel/toolchain/llvm-arm-toolchain-ship kernel/toolchain/gcc/linux-x86/aarch64
+          git clone --depth=1 --filter=blob:none --sparse -b android11-release \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 /tmp/clang-prebuilt
+          git -C /tmp/clang-prebuilt sparse-checkout set clang-r377782c
+          ln -s /tmp/clang-prebuilt/clang-r377782c kernel/toolchain/llvm-arm-toolchain-ship/10.0
+          git clone --depth=1 -b android10-release \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 \
+            kernel/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
+          grep -nE 'CROSS_COMPILE|CLANG|LLVM|CC=|MAKE_ARGS|O=out' kernel/build_kernel.sh | tee toolchain-env.txt || true
+      - name: Build kernel (GSI_PROFILE=1, no ABI compat)
+        env: {GSI_PROFILE: "1", AUDIO_ABI_COMPAT: "0"}
+        run: cd kernel && ./build_kernel.sh
+      - name: Build audio modules (25 incl AW87329, non-empty gate)
+        env: {GSI_PROFILE: "1", AUDIO_ABI_COMPAT: "0"}
+        run: |
+          S=$(find . -name build-audio-techpack-v3.sh | head -1)
+          [ -n "$S" ] || { echo "BLOCKER: build-audio-techpack-v3.sh not in repo"; exit 1; }
+          KERNEL_DIR=$PWD/kernel TECHPACK_SRC=$TECHPACK_SRC OUT=$PWD/audio-out bash "$S" | tee audio-build.txt
+      - name: Pack matching boot.img (same kernel build)
+        run: |
+          P=$(find . -name pack-boot.py | head -1)
+          [ -n "$P" ] || { echo "BLOCKER: pack-boot.py not in repo"; exit 1; }
+          KIMG=""
+          for c in kernel/out/arch/arm64/boot/Image.gz-dtb kernel/out/arch/arm64/boot/Image.gz kernel/out/arch/arm64/boot/Image; do
+            [ -s "$c" ] && { KIMG=$c; break; }
+          done
+          [ -n "$KIMG" ] || { echo "BLOCKER: no kernel Image in kernel/out"; exit 1; }
+          echo "kernel image: $KIMG $(stat -c%s "$KIMG") bytes"
+          cp "$KIMG" kernel-image.bin
+          if [ -n "${{ inputs.boot_cmdline }}" ]; then
+            python3 "$P" "$KIMG" boot.img "${{ inputs.boot_cmdline }}"
+          else
+            python3 "$P" "$KIMG" boot.img
+          fi
+          ls -l boot.img; sha256sum boot.img audio-out/*.ko | tee sha256sums.txt
+      - name: CRC audit gate (.text>0, total CRC>100, AW87329 present)
+        run: |
+          A=$(find . -name audit-all-ko-crc.py | head -1)
+          [ -n "$A" ] || { echo "BLOCKER: audit-all-ko-crc.py not in repo"; exit 1; }
+          python3 "$A" audio-out kernel/out/Module.symvers \
+            ${{ inputs.report_only == 'true' && '--report-only' || '' }} | tee crc-audit.txt
+          # Empty-module gate is NEVER report-only: re-run without the flag
+          # would also fail on CRC mismatches, so assert the vacuous-audit
+          # conditions directly from the audit output.
+          grep -q 'empty=0' crc-audit.txt || { echo "BLOCKER: empty modules in artifact"; exit 1; }
+          grep -Eq 'symbols=[0-9]{3,}' crc-audit.txt || { echo "BLOCKER: total CRC symbols <= 100"; exit 1; }
+          test -f audio-out/audio_AW87329.ko || { echo "BLOCKER: audio_AW87329.ko missing"; exit 1; }
+          test -s boot.img || { echo "BLOCKER: boot.img missing"; exit 1; }
+      - name: Stage config (dotfile would be skipped by upload-artifact)
+        if: always()
+        run: cp kernel/out/.config kernel-config.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coloros-audio-route-b-v3
+          path: |
+            audio-out/
+            boot.img
+            kernel-image.bin
+            crc-audit.txt
+            audio-build.txt
+            sha256sums.txt
+            toolchain-env.txt
+            kernel-config.txt
+            /tmp/techpack-gate.txt
+            kernel/out/Module.symvers
