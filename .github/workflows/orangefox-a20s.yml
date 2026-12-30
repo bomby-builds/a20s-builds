@@ -59,15 +59,23 @@ jobs:
       - name: Sign and package for Odin
         run: |
           set -euxo pipefail
-          python3 orangefox-a20s/scripts/sign-recovery.py "$GITHUB_WORKSPACE/fox_12.1/out/target/product/a20s/recovery.img" recovery-a20s.tar
-          ls -lh recovery-a20s.tar
+          mkdir -p staging
+          cp "$GITHUB_WORKSPACE/fox_12.1/out/target/product/a20s/recovery.img" staging/recovery.img
+          cp staging/recovery.img recovery-unsigned.img
+          python3 orangefox-a20s/scripts/sign-recovery.py staging/recovery.img 67108864
+          cp staging/recovery.img recovery.img
+          tar -C staging -cf recovery-a20s.tar recovery.img
+          ls -lh recovery-a20s.tar recovery.img recovery-unsigned.img
           tar -tvf recovery-a20s.tar
+          sha256sum recovery-a20s.tar recovery.img
       - uses: actions/upload-artifact@v4
         with:
           name: orangefox-a20s-r121
           if-no-files-found: error
           path: |
             recovery-a20s.tar
+            recovery.img
+            recovery-unsigned.img
             build.log
       - name: Upload build log
         if: always()
