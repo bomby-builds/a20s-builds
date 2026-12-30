@@ -1,0 +1,70 @@
+name: a20s-kernel-sengi
+# Task 2: A20s adaptation of a02q donor kernel (4.9.319 SDM450).
+# Alex approved. First dispatch MUST be report_only=true: verify donor
+# identity gates, AW87329 symbol discovery, DTB pair, module set and
+# CRC audit before any gate is enforced or anything is flashed.
+# Compile on Sengi only (never Muse VM). No force-load, ever.
+on:
+  workflow_dispatch:
+    inputs:
+      runner: {default: sengi-basic-8-ubuntu-2404}
+      kernel_repo: {default: "https://github.com/ifoodplayer/android_kernel_samsung_sdm450"}
+      kernel_ref: {default: "lineage-20"}
+      report_only: {default: "true"}
+      boot_cmdline:
+        description: "Proven A20s cmdline (empty = skip boot pack, kernel+modules only)"
+        default: ""
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deps + libtinfo5 compat
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio device-tree-compiler
+          for n in libtinfo libncurses libncursesw; do
+            so=$(ls /usr/lib/x86_64-linux-gnu/$n.so.6 2>/dev/null || true)
+            [ -n "$so" ] && sudo ln -sf "$so" /usr/lib/x86_64-linux-gnu/$n.so.5
+          done
+      - name: Clone donor kernel (identity gated in build script)
+        run: |
+          git clone --depth=1 -b "${{ inputs.kernel_ref }}" "${{ inputs.kernel_repo }}" kernel
+          git -C kernel log -1 --oneline | tee kernel-rev.txt
+      - name: Toolchains (clang r377782c + GCC 4.9, donor build_kernel.sh layout)
+        run: |
+          mkdir -p kernel/toolchain
+          git clone --depth=1 --filter=blob:none --sparse -b android11-release \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 /tmp/clang-prebuilt
+          git -C /tmp/clang-prebuilt sparse-checkout set clang-r377782c
+          ln -s /tmp/clang-prebuilt/clang-r377782c kernel/toolchain/llvm-arm-toolchain-ship-10.0
+          git clone --depth=1 -b android10-release \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 \
+            kernel/toolchain/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9
+          git clone --depth=1 -b android10-release \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9 \
+            kernel/toolchain/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9
+          kernel/toolchain/llvm-arm-toolchain-ship-10.0/bin/clang --version | tee toolchain.txt
+      - name: Build kernel + DTB pair + CRC-matched modules (one compilation)
+        env:
+          REPORT_ONLY: ${{ inputs.report_only == 'true' && '1' || '0' }}
+        run: |
+          export MAKE_ARGS="CROSS_COMPILE=$PWD/kernel/toolchain/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9/bin/aarch64-linux-android- CROSS_COMPILE_ARM32=$PWD/kernel/toolchain/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9/bin/arm-linux-androideabi- CC=$PWD/kernel/toolchain/llvm-arm-toolchain-ship-10.0/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- DTC_EXT=$PWD/kernel/tools/dtc CONFIG_BUILD_ARM64_DT_OVERLAY=y"
+          KERNEL_DIR=$PWD/kernel PKG_DIR=$PWD OUT=$PWD/a20s-out bash scripts/build-a20s-kernel.sh
+      - name: Pack signed boot 64MiB (only with proven cmdline input)
+        if: ${{ inputs.boot_cmdline != '' }}
+        run: |
+          curl -fsSL -o /tmp/mkbootimg.py https://android.googlesource.com/platform/system/tools/mkbootimg/+/refs/heads/android11-release/mkbootimg.py?format=TEXT | base64 -d > /tmp/mkbootimg.py || true
+          test -s /tmp/mkbootimg.py || { echo "BLOCKER: mkbootimg fetch failed"; exit 1; }
+          IMAGE_GZ_DTB=$PWD/a20s-out/Image.gz-dtb OUT_BOOT=$PWD/a20s-out/boot.img \
+            MKBOOTIMG="python3 /tmp/mkbootimg.py" CMDLINE="${{ inputs.boot_cmdline }}" \
+            bash scripts/pack-boot.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a20s-kernel-adapt
+          path: |
+            a20s-out/
+            kernel-rev.txt
+            toolchain.txt

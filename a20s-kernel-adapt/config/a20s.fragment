@@ -1,0 +1,106 @@
+# A20s fragment over a02q_open_defconfig (donor 4.9.319, SDM450/MSM8953).
+# Applied with scripts/kconfig/merge_config.sh -m, then olddefconfig.
+# Every symbol below is asserted in scripts/check-config.sh after
+# olddefconfig; a dropped symbol fails the build (no silent loss).
+
+# --- Identity / stock clocks (Alex: no overclock, ever) ---
+CONFIG_LOCALVERSION="-a20s"
+# No CPU_FREQ / opp / voltage changes in this fragment. Donor opp tables
+# untouched; check-config.sh greps this file for freq/oc symbols.
+
+# --- GSI features kept (donor already =y; pinned so they cannot regress) ---
+CONFIG_PSI=y
+CONFIG_BPF=y
+CONFIG_BPF_SYSCALL=y
+CONFIG_CGROUP_BPF=y
+CONFIG_NET_CLS_BPF=y
+CONFIG_NETFILTER_XT_MATCH_BPF=y
+CONFIG_OVERLAY_FS=y
+CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ASHMEM=y
+CONFIG_NAMESPACES=y
+CONFIG_SECCOMP=y
+CONFIG_SECCOMP_FILTER=y
+
+# --- Module ABI: CRC-matched modules only, NO force-load (v0.5 hang) ---
+CONFIG_MODVERSIONS=y
+# CONFIG_MODULE_FORCE_LOAD is not set
+# CONFIG_MODULE_FORCE_UNLOAD is not set
+CONFIG_MODULE_SIG=y
+CONFIG_MODULE_SIG_FORCE=y
+CONFIG_MODULE_SIG_ALL=y
+
+# --- Touch: A20s Ilitek ILI9881H (drivers/input/touchscreen/ILI_touch,
+# ilitek.h ILI9881H_AD/AE; vendor fw ILITEK_ILI9881H_*.bin must ship in
+# vendor/firmware - vendor task, not kernel). Donor HS50 touch set kept
+# (ILI_HS50/NOVA/HIMAX) for panel variants; ILI is bool, built-in.
+CONFIG_TOUCHSCREEN_ILI=y
+CONFIG_TOUCHSCREEN_ILI_HS50=y
+CONFIG_TOUCHSCREEN_NOVA_HS50=y
+
+# --- Panel: FB_MSM_MDSS generic + stock A20s dtbo overlay.
+# Donor tree has NO ili9881h panel dtsi (only ili9882h hs50 + ili9881c
+# zql1695). Do NOT invent panel timings; stock dtbo carries the panel
+# node (proven pattern: ColorOS boot + FP3-tree v0.2 generic MDSS).
+CONFIG_FB_MSM_MDSS=y
+CONFIG_FB_MSM_MDSS_32BIT=y
+
+# --- Fingerprint: FPC (A20s FPC1511; drivers/misc/fpr_FingerprintCard,
+# fpc1020_platform_tee.c, CONFIG_FPR_FPC tristate depends SPI_MASTER).
+# Built-in =y: no module CRC surface. Egis variant NOT enabled (sensor
+# is FPC per RESEARCH-V010; egis HAL libs are dlopen fallbacks).
+CONFIG_FPR_FPC=y
+
+# --- DTB pair: appended sda450 + sdm450 (bootloader picks by board id).
+# Names verified in arch/arm64/boot/dts/qcom/Makefile (sda450.dtb,
+# sdm450.dtb under CONFIG_ARCH_SDM450) + samsung/sdm450.dtb base for
+# hs50 overlays. First run is report-only: compare against stock boot
+# appended-DTB set before flashing (see README boot plan).
+CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE=y
+CONFIG_IMG_GZ_DTB=y
+CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE_NAMES="sda450.dtb sdm450.dtb"
+CONFIG_ARCH_SDM450=y
+CONFIG_ARCH_MSM8953=y
+CONFIG_ARCH_HS50=y
+
+# --- Audio techpack as modules (=m): donor sdm450auto.conf is all =y and
+# a02q defconfig has zero =m, so vendor audio_*.ko must be flipped here
+# and built in the SAME compilation as vmlinux (CRC match by construction).
+# List = ROUTE-B 23 mirror modules; AW87329 added by build script after
+# discovering its Kconfig symbol in Samsung audio-kernel source (donor
+# techpack has aw8864/aw87359 only, NO aw87329 - verified).
+CONFIG_SND_SOC_SDM450=m
+CONFIG_SND_SOC_EXT_CODEC_SDM450=m
+CONFIG_SND_SOC_QDSP6V2=m
+CONFIG_SND_SOC_MSM_QDSP6V2_INTF=m
+CONFIG_MSM_QDSP6V2_CODECS=m
+CONFIG_MSM_QDSP6_APRV2=m
+CONFIG_MSM_QDSP6_NOTIFIER=m
+CONFIG_MSM_ADSP_LOADER=m
+CONFIG_MSM_ULTRASOUND=m
+CONFIG_SND_SOC_CPE=m
+CONFIG_SND_SOC_WCD_CPE=m
+CONFIG_SND_SOC_ANALOG_CDC=m
+CONFIG_SND_SOC_DIGITAL_CDC_LEGACY=m
+CONFIG_SND_SOC_WCD9335=m
+CONFIG_SND_SOC_WCD9XXX_V2=m
+CONFIG_WCD9XXX_CODEC_CORE=m
+CONFIG_SND_SOC_WCD_MBHC=m
+CONFIG_SND_SOC_WSA881X=m
+CONFIG_SND_SOC_WSA881X_ANALOG=m
+CONFIG_SND_SOC_MSM_HDMI_CODEC_RX=m
+CONFIG_SND_SOC_MSM_STUB=m
+CONFIG_PINCTRL_WCD=m
+CONFIG_SOUNDWIRE=m
+CONFIG_SOUNDWIRE_WCD_CTRL=m
+# Donor A02q amps that are NOT A20s hardware: keep out of the module set.
+# CONFIG_SND_SOC_FS16XX is not set
+# CONFIG_SND_SOC_TFA98XX is not set
+# CONFIG_SND_SMARTPA_AW8864 is not set
+# CONFIG_SND_SOC_AW87359 is not set
+
+# --- WLAN: pronto as module (vendor load-order: modprobe after WCNSS
+# trigger; built-in would break that proven ordering). Same-build .ko.
+CONFIG_PRONTO_WLAN=m
+CONFIG_WLAN_FEATURE_SAE=y
+CONFIG_WLAN_FEATURE_11W=y

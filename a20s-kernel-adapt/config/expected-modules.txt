@@ -1,0 +1,35 @@
+# Vendor module set this kernel must produce in ONE compilation.
+# Gate: every file present, vermagic == kernel release, every __versions
+# CRC == Module.symvers (kernel) or exporter .ko (inter-module),
+# module_layout identical across all .ko and == Module.symvers.
+# NO force-load, NO blanked __versions, NO MODVERSIONS=n. Ever.
+audio_AW87329.ko
+audio_adsp_loader.ko
+audio_analog_cdc.ko
+audio_apr.ko
+audio_cpe_lsm.ko
+audio_digital_cdc.ko
+audio_hdmi.ko
+audio_machine_ext_sdm450.ko
+audio_machine_sdm450.ko
+audio_mbhc.ko
+audio_native.ko
+audio_pinctrl_wcd.ko
+audio_platform.ko
+audio_q6.ko
+audio_q6_notifier.ko
+audio_stub.ko
+audio_swr.ko
+audio_swr_ctrl.ko
+audio_usf.ko
+audio_wcd9335.ko
+audio_wcd9xxx.ko
+audio_wcd_core.ko
+audio_wcd_cpe.ko
+audio_wsa881x.ko
+audio_wsa881x_analog.ko
+pronto_wlan.ko
+# NOT covered (separate hunt, do not claim): mpq-adapter.ko,
+# mpq-dmx-hw-plugin.ko (video techpack, not audio). If vendor still
+# ships stock mpq-*.ko they will CRC-reject on this kernel; vendor task
+# must drop or rebuild them before flashing this boot+module set.
