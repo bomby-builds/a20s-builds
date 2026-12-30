@@ -24,8 +24,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --reinstall binutils binutils-common binutils-x86-64-linux-gnu gcc g++ gcc-13 g++-13 && sudo apt-get install -y -qq build-essential binutils gcc g++ make perl rsync curl wget xz-utils zstd lz4 libncurses-dev bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio device-tree-compiler
-          for n in libtinfo libncurses libncursesw; do
-            so=$(ls /usr/lib/x86_64-linux-gnu/$n.so.6 2>/dev/null || true)
+          ls -l /usr/bin/x86_64-linux-gnu-ld* /usr/bin/ld* 2>&1 || true; (cd /tmp && apt-get download binutils-x86-64-linux-gnu && dpkg-deb -x binutils-x86-64-linux-gnu_*.deb /tmp/binutils-x && sudo cp -av /tmp/binutils-x/usr/bin/x86_64-linux-gnu-* /usr/local/bin/ && sudo ln -sf /usr/local/bin/x86_64-linux-gnu-ld.bfd /usr/local/bin/ld && sudo ln -sf /usr/local/bin/x86_64-linux-gnu-as /usr/local/bin/as && /usr/local/bin/ld --version | head -1)           for n in libtinfo libncurses libncursesw; do
+            for n in libtinfo libncursesw libncurses; do so=$(ls /usr/lib/x86_64-linux-gnu/$n.so.6 2>/dev/null || true)
             [ -n "$so" ] && sudo ln -sf "$so" /usr/lib/x86_64-linux-gnu/$n.so.5
           done
       - name: Clone donor kernel (identity gated in build script)
