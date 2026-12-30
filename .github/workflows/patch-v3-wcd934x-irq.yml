@@ -1,0 +1,29 @@
+name: patch-v3-wcd934x-irq
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eux
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
+          s=p.read_text()
+          line="curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h\n"
+          if 'wcd934x_irq.h https' not in s:
+              anchor='rm -rf techpack/audio/asoc/codecs/wcd9xxx-v2'
+              assert anchor in s
+              s=s.replace(anchor, '# Samsung source lacks wcd934x/; wcd9xxx-rst.c needs its irq enum header.\n'+line+anchor, 1)
+              p.write_text(s)
+          PY
+          grep -n wcd934x_irq coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
+          bash -n coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
+          git config user.name "bomby-builds bootstrap"
+          git config user.email "bootstrap@bomby-builds.invalid"
+          git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
+          git diff --cached
+          git commit -m "fix v3: fetch missing wcd934x_irq.h stub header" || exit 0
+          git push
