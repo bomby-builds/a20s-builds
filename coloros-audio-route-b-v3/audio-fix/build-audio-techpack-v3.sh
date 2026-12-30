@@ -99,7 +99,7 @@ mkdir -p include/soc techpack/audio/include/soc
 curl -fsSL -o include/linux/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
 curl -fsSL -o include/soc/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
 curl -fsSL -o techpack/audio/include/soc/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
-sed -i '1i #include <linux/soundwire.h>' techpack/audio/soc/regmap-swr.c
+sed -i '1i #include "../include/soc/soundwire.h"' techpack/audio/soc/regmap-swr.c
 head -3 techpack/audio/soc/regmap-swr.c; wc -c include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h; grep -c dev_num include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h || true
 sed -i '/_LINUX_SOUNDWIRE_H/d' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h; sed -i '1i #pragma once' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h
 sed -i '/regmap-swr/d' drivers/base/regmap/Makefile
