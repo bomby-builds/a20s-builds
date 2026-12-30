@@ -42,7 +42,7 @@ grep -rl 'kernel/msm-4.9' techpack/audio --include=Kbuild | while read -r f; do
 AW_SYM=$(grep -rhoE 'CONFIG_[A-Z0-9_]*AW87329[A-Z0-9_]*' techpack/audio | sort -u | head -1 || true)
 echo "AW87329 config symbol: ${AW_SYM:-<none found - unconditional obj or missing Kbuild entry>}"
 
-for d in msm_sdw wcd934x wcd9335 wcd9330 bolero wsa881x tas2560; do mkdir -p techpack/audio/asoc/codecs/$d; touch techpack/audio/asoc/codecs/$d/Makefile techpack/audio/asoc/codecs/$d/Kbuild; done; for d in techpack/audio/asoc/codecs/*/; do touch "$d/Makefile" "$d/Kbuild" 2>/dev/null || true; done; echo "== config: a02q defconfig + a20s fragment =="
+for d in msm_sdw wcd934x wcd9335 wcd9330 bolero wsa881x tas2560; do mkdir -p techpack/audio/asoc/codecs/$d; touch techpack/audio/asoc/codecs/$d/Makefile techpack/audio/asoc/codecs/$d/Kbuild; done; for d in techpack/audio/asoc/codecs/*/; do touch "$d/Makefile" "$d/Kbuild" 2>/dev/null || true; done; sed -i '/ilitek_7806s_HS70/d' drivers/input/touchscreen/Makefile; for d in msm_sdw wcd934x wcd9335 wcd9330 bolero wsa881x tas2560 wcd9xxx; do mkdir -p techpack/audio/asoc/codecs/$d; done; for d in techpack/audio/asoc/codecs/*/; do [ -s "$d/Makefile" ] || echo 'obj-y := stub-dummy.o' > "$d/Makefile"; touch "$d/Kbuild" "$d/stub-dummy.c"; done; echo "== config: a02q defconfig + a20s fragment =="
 # shellcheck disable=SC2086
 make ARCH=arm64 O=out ${MAKE_ARGS:-} a02q_open_defconfig
 cp "$PKG_DIR/config/a20s.fragment" /tmp/a20s.fragment
