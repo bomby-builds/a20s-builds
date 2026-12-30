@@ -103,6 +103,7 @@ sed -i '1i #include "../include/soc/soundwire.h"' techpack/audio/soc/regmap-swr.
 head -3 techpack/audio/soc/regmap-swr.c; wc -c include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h; grep -c dev_num include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h || true
 grep -n dev_num techpack/audio/soc/regmap-swr.c || true; sed -E -i 's/([A-Za-z_][A-Za-z0-9_]*)->dev_num/(*(u8 *)((char *)\1 + 48))/g' techpack/audio/soc/regmap-swr.c; grep -n dev_num techpack/audio/soc/regmap-swr.c || true
 grep -n -- '->' techpack/audio/soc/regmap-swr.c | head -40; grep -n 'struct swr_device' techpack/audio/include/soc/soundwire.h; sed -n '165,190p' techpack/audio/include/soc/soundwire.h; sed -n '1,35p' techpack/audio/soc/regmap-swr.c
+cp drivers/base/regmap/internal.h techpack/audio/include/soc/internal.h; cp drivers/base/regmap/internal.h include/soc/internal.h; wc -c techpack/audio/include/soc/internal.h include/soc/internal.h
 sed -i '/_LINUX_SOUNDWIRE_H/d' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h; sed -i '1i #pragma once' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h
 sed -i '/regmap-swr/d' drivers/base/regmap/Makefile
 # pinctrl-wcd.c does #include "core.h" / "pinctrl-utils.h" (drivers/pinctrl).
