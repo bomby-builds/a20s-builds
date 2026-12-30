@@ -90,6 +90,8 @@ for d in techpack/audio/asoc/codecs/wcd934x techpack/audio/asoc/codecs/msm_sdw; 
   mkdir -p "$d"; [ -f "$d/Makefile" ] || : > "$d/Makefile"; echo "stub subdir: $d"
 done
 
+# Samsung source lacks wcd934x/; wcd9xxx-rst.c needs its irq enum header.
+curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h
 # pinctrl-wcd.c does #include "core.h" / "pinctrl-utils.h" (drivers/pinctrl).
 # Give soc/ that include path instead of editing the source.
 grep -q 'drivers/pinctrl' techpack/audio/soc/Kbuild || \
