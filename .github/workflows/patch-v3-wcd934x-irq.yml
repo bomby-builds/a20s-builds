@@ -14,18 +14,24 @@ jobs:
           import pathlib
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          line="curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h\n"
-          if 'wcd934x_irq.h https' not in s:
+          if 'soundwire/soundwire.h https' not in s:
               anchor='# pinctrl-wcd.c does'
               assert anchor in s, 'anchor missing'
-              s=s.replace(anchor, '# Samsung source lacks wcd934x/; wcd9xxx-rst.c needs its irq enum header.\n'+line+anchor, 1)
+              add=(
+               '# REGMAP_SWR=m: kernel regmap Makefile wants missing regmap-swr.c;\n'
+               '# techpack soc/regmap-swr.c is the implementation, needs swr_device.\n'
+               'mkdir -p include/linux/soundwire\n'
+               'curl -fsSL -o include/linux/soundwire/soundwire.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/include/linux/soundwire/soundwire.h\n'
+               "sed -i '/regmap-swr/d' drivers/base/regmap/Makefile\n"
+              )
+              s=s.replace(anchor, add+anchor, 1)
               p.write_text(s)
           PY
-          grep -n wcd934x_irq coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
+          grep -n soundwire coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           bash -n coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git config user.name "bomby-builds bootstrap"
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "fix v3: fetch missing wcd934x_irq.h stub header" || exit 0
+          git commit -m "fix v3: soundwire header + drop kernel regmap-swr build" || exit 0
           git push
