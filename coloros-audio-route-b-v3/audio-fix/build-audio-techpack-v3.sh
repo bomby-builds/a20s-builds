@@ -96,9 +96,9 @@ curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/wcd934x_irq.h https://raw.githu
 # techpack soc/regmap-swr.c is the implementation, needs swr_device.
 mkdir -p include/linux/soundwire
 mkdir -p include/soc techpack/audio/include/soc
-curl -fsSL -o include/linux/soundwire.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/include/soc/soundwire.h
-curl -fsSL -o include/soc/soundwire.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/include/soc/soundwire.h
-curl -fsSL -o techpack/audio/include/soc/soundwire.h https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/include/soc/soundwire.h
+curl -fsSL -o include/linux/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
+curl -fsSL -o include/soc/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
+curl -fsSL -o techpack/audio/include/soc/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
 sed -i '/regmap-swr/d' drivers/base/regmap/Makefile
 # pinctrl-wcd.c does #include "core.h" / "pinctrl-utils.h" (drivers/pinctrl).
 # Give soc/ that include path instead of editing the source.
