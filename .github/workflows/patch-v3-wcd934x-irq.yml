@@ -11,13 +11,18 @@ jobs:
       - run: |
           set -eux
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          old='https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/include/linux/soundwire/soundwire.h'
-          new='https://raw.githubusercontent.com/xiaomi-sdm660/android_kernel_xiaomi_sdm660/5ce3bc43631dca83f6081757c8982c2d5f6e017c/include/linux/soundwire/soundwire.h'
-          assert old in s, 'old soundwire URL not found'
-          s=s.replace(old,new)
+          url='https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/include/soc/soundwire.h'
+          block=('mkdir -p include/soc techpack/audio/include/soc\n'
+                 f'curl -fsSL -o include/linux/soundwire.h {url}\n'
+                 f'curl -fsSL -o include/soc/soundwire.h {url}\n'
+                 f'curl -fsSL -o techpack/audio/include/soc/soundwire.h {url}')
+          if 'include/linux/soundwire.h https' not in s:
+              s2,n=re.subn(r'.*xiaomi-sdm660.*soundwire.*', block, s, count=1)
+              assert n==1, 'sdm660 soundwire line not found'
+              s=s2
           p.write_text(s)
           PY
           grep -n soundwire coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
@@ -26,5 +31,5 @@ jobs:
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "fix v3: soundwire header from sdm660 tree" || exit 0
+          git commit -m "fix v3: soc soundwire header for regmap-swr" || exit 0
           git push
