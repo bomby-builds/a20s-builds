@@ -14,12 +14,12 @@ jobs:
           import pathlib
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          line="grep -n -- '->' techpack/audio/soc/regmap-swr.c | head -40; grep -n 'struct swr_device' techpack/audio/include/soc/soundwire.h; sed -n '165,190p' techpack/audio/include/soc/soundwire.h; sed -n '1,35p' techpack/audio/soc/regmap-swr.c"
+          line='cp drivers/base/regmap/internal.h techpack/audio/include/soc/internal.h; cp drivers/base/regmap/internal.h include/soc/internal.h; wc -c techpack/audio/include/soc/internal.h include/soc/internal.h'
           if line not in s:
               lines=s.splitlines(); out=[]; done=False
               for l in lines:
                   out.append(l)
-                  if not done and 'sed -E -i' in l:
+                  if not done and "grep -n -- '->'" in l:
                       out.append(line); done=True
               assert done
               s='\n'.join(out)+'\n'
@@ -30,5 +30,5 @@ jobs:
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "diag v3: regmap-swr derefs" || exit 0
+          git commit -m "fix v3: real soc internal.h for regmap-swr" || exit 0
           git push
