@@ -33,18 +33,23 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/fox_12.1/device/samsung"
           cp -r orangefox-a20s/device/samsung/a20s "$GITHUB_WORKSPACE/fox_12.1/device/samsung/"
           ls -la "$GITHUB_WORKSPACE/fox_12.1/device/samsung/a20s/prebuilt/"
+          cat "$GITHUB_WORKSPACE/fox_12.1/device/samsung/a20s/AndroidProducts.mk"
       - name: Build recovery
         run: |
-          set -o pipefail
           cd "$GITHUB_WORKSPACE/fox_12.1"
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
           export FOX_BUILD_DEVICE=a20s
           export FOX_VERSION=R12.1_1
           export OF_MAINTAINER=Bomby
+          set +e
           source build/envsetup.sh
+          echo "envsetup rc=$?"
           lunch twrp_a20s-eng
+          echo "lunch rc=$? TARGET_PRODUCT=$TARGET_PRODUCT TARGET_BUILD_VARIANT=$TARGET_BUILD_VARIANT"
+          set -o pipefail
           mka recoveryimage -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          exit ${PIPESTATUS[0]}
       - name: Verify recovery
         run: |
           ls -lh "$GITHUB_WORKSPACE/fox_12.1/out/target/product/a20s/recovery.img"
