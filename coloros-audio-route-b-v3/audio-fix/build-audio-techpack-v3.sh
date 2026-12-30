@@ -101,7 +101,7 @@ curl -fsSL -o include/soc/soundwire.h https://raw.githubusercontent.com/engstk/o
 curl -fsSL -o techpack/audio/include/soc/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
 sed -i '1i #include "../include/soc/soundwire.h"' techpack/audio/soc/regmap-swr.c
 head -3 techpack/audio/soc/regmap-swr.c; wc -c include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h; grep -c dev_num include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h || true
-sed -i 's/swr->dev_num/(*(u8 *)((char *)swr + 48))/g' techpack/audio/soc/regmap-swr.c
+grep -n dev_num techpack/audio/soc/regmap-swr.c || true; sed -E -i 's/([A-Za-z_][A-Za-z0-9_]*)->dev_num/(*(u8 *)((char *)\1 + 48))/g' techpack/audio/soc/regmap-swr.c; grep -n dev_num techpack/audio/soc/regmap-swr.c || true
 sed -i '/_LINUX_SOUNDWIRE_H/d' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h; sed -i '1i #pragma once' include/soc/soundwire.h include/linux/soundwire.h techpack/audio/include/soc/soundwire.h
 sed -i '/regmap-swr/d' drivers/base/regmap/Makefile
 # pinctrl-wcd.c does #include "core.h" / "pinctrl-utils.h" (drivers/pinctrl).
