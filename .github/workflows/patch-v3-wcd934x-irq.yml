@@ -14,15 +14,10 @@ jobs:
           import pathlib
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          line="sed -i 's/swr->dev_num/(*(u8 *)((char *)swr + 48))/g' techpack/audio/soc/regmap-swr.c"
-          if line not in s:
-              lines=s.splitlines(); out=[]; done=False
-              for l in lines:
-                  out.append(l)
-                  if not done and 'grep -c dev_num' in l:
-                      out.append(line); done=True
-              assert done
-              s='\n'.join(out)+'\n'
+          old="sed -i 's/swr->dev_num/(*(u8 *)((char *)swr + 48))/g' techpack/audio/soc/regmap-swr.c"
+          new=r"grep -n dev_num techpack/audio/soc/regmap-swr.c || true; sed -E -i 's/([A-Za-z_][A-Za-z0-9_]*)->dev_num/(*(u8 *)((char *)\1 + 48))/g' techpack/audio/soc/regmap-swr.c; grep -n dev_num techpack/audio/soc/regmap-swr.c || true"
+          assert old in s
+          s=s.replace(old,new)
           p.write_text(s)
           PY
           grep -n dev_num coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
@@ -31,5 +26,5 @@ jobs:
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "fix v3: regmap-swr dev_num offset access" || exit 0
+          git commit -m "fix v3: generic dev_num offset in regmap-swr" || exit 0
           git push
