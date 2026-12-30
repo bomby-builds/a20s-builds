@@ -11,24 +11,18 @@ jobs:
       - run: |
           set -eux
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          line="curl -fsSL 'https://api.github.com/repos/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/contents/techpack/audio/asoc/codecs/wcd934x?ref=master' | jq -r '.[].download_url' | while read u; do curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/$(basename $u) $u; done; ls techpack/audio/asoc/codecs/wcd934x"
-          if line not in s:
-              lines=s.splitlines(); out=[]; done=False
-              for l in lines:
-                  out.append(l)
-                  if not done and 'wcd934x-regmap.c https' in l:
-                      out.append(line); done=True
-              assert done
-              s='\n'.join(out)+'\n'
-          p.write_text(s)
+          new="for f in wcd934x.c wcd934x.h wcd934x-irq.c wcd934x_irq.h wcd934x-regmap.c wcd934x-tables.c wcd934x-dsp-cntl.c wcd934x-mbhc.c wcd934x-mbhc.h wcd934x-regmap.h wcd934x-tables.h wcd934x-dsp-cntl.h wcd934x-registers.h; do curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/$f https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/asoc/codecs/wcd934x/$f || true; done; ls -l techpack/audio/asoc/codecs/wcd934x"
+          s2,n=re.subn(r".*api\.github\.com.*wcd934x.*", new, s, count=1)
+          assert n==1
+          p.write_text(s2)
           PY
           bash -n coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git config user.name "bomby-builds bootstrap"
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "fix v3: fetch all wcd934x sources" || exit 0
+          git commit -m "fix v3: fetch wcd934x files by name" || exit 0
           git push
