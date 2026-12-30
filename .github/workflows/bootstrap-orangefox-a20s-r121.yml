@@ -1,0 +1,41 @@
+name: Bootstrap OrangeFox A20s R12.1
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack OrangeFox package
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 -o /tmp/pkg.tar.gz "https://muse.ai/files/1459178463954736/1497280208504026/7m6r4mtzlp2xhhp5928168n6/orangefox-a20s-r121.tar.gz"
+          ls -lh /tmp/pkg.tar.gz
+          tar -tzf /tmp/pkg.tar.gz | head -n 200
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          tar -xzf /tmp/pkg.tar.gz -C /tmp/extract
+          find /tmp/extract -maxdepth 4 -print | sort | head -n 300
+      - name: Stage package contents and pending workflow
+        run: |
+          set -euxo pipefail
+          mkdir -p workflows-pending
+          for d in /tmp/extract/.github/workflows /tmp/extract/*/.github/workflows; do
+            if [ -d "$d" ]; then cp -a "$d"/. workflows-pending/; rm -rf "$(dirname "$d")"; fi
+          done
+          cp -a /tmp/extract/. .
+          ls -la
+          ls -la workflows-pending || true
+          for f in workflows-pending/*orangefox* workflows-pending/*OrangeFox*; do [ -f "$f" ] && echo "== $f" && cat "$f"; done
+          find . -maxdepth 3 -iname 'README*' -not -path './.git/*' -exec sh -c 'echo == "$1"; head -n 120 "$1"' _ {} \; || true
+      - name: Commit and push
+        run: |
+          set -euxo pipefail
+          git config user.name "bomby-builds"
+          git config user.email "bomby-builds@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Add OrangeFox A20s R12.1 package (workflow staged in workflows-pending)"
+          git push
