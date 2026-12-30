@@ -23,7 +23,7 @@ jobs:
       - name: Deps + libtinfo5 compat
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential binutils gcc g++ make perl rsync curl wget xz-utils zstd lz4 libncurses-dev bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio device-tree-compiler
+          sudo apt-get install -y -qq --reinstall binutils gcc g++ && sudo apt-get install -y -qq build-essential binutils gcc g++ make perl rsync curl wget xz-utils zstd lz4 libncurses-dev bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio device-tree-compiler
           for n in libtinfo libncurses libncursesw; do
             so=$(ls /usr/lib/x86_64-linux-gnu/$n.so.6 2>/dev/null || true)
             [ -n "$so" ] && sudo ln -sf "$so" /usr/lib/x86_64-linux-gnu/$n.so.5
@@ -51,7 +51,7 @@ jobs:
           REPORT_ONLY: ${{ inputs.report_only == 'true' && '1' || '0' }}
         run: |
           export MAKE_ARGS="CROSS_COMPILE=$PWD/kernel/toolchain/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9/bin/aarch64-linux-android- CROSS_COMPILE_ARM32=$PWD/kernel/toolchain/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9/bin/arm-linux-androideabi- CC=$PWD/kernel/toolchain/llvm-arm-toolchain-ship-10.0/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- DTC_EXT=$PWD/kernel/tools/dtc CONFIG_BUILD_ARM64_DT_OVERLAY=y"
-          KERNEL_DIR=$PWD/kernel PKG_DIR=$PWD/a20s-kernel-adapt OUT=$PWD/a20s-out bash a20s-kernel-adapt/scripts/build-a20s-kernel.sh
+          export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH; echo PATH=$PATH; command -v ld as gcc g++; ls -l /usr/bin/ld /usr/bin/as; KERNEL_DIR=$PWD/kernel PKG_DIR=$PWD/a20s-kernel-adapt OUT=$PWD/a20s-out bash a20s-kernel-adapt/scripts/build-a20s-kernel.sh
       - name: Pack signed boot 64MiB (only with proven cmdline input)
         if: ${{ inputs.boot_cmdline != '' }}
         run: |
