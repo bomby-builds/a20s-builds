@@ -23,7 +23,7 @@ jobs:
       - name: Deps + libtinfo5 compat
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --reinstall binutils gcc g++ && sudo apt-get install -y -qq build-essential binutils gcc g++ make perl rsync curl wget xz-utils zstd lz4 libncurses-dev bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio device-tree-compiler
+          sudo apt-get install -y -qq --reinstall binutils binutils-common binutils-x86-64-linux-gnu gcc g++ gcc-13 g++-13 && sudo apt-get install -y -qq build-essential binutils gcc g++ make perl rsync curl wget xz-utils zstd lz4 libncurses-dev bc bison flex libssl-dev libelf-dev python3 unzip zip kmod cpio device-tree-compiler
           for n in libtinfo libncurses libncursesw; do
             so=$(ls /usr/lib/x86_64-linux-gnu/$n.so.6 2>/dev/null || true)
             [ -n "$so" ] && sudo ln -sf "$so" /usr/lib/x86_64-linux-gnu/$n.so.5
