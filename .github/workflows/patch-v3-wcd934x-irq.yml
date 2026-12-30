@@ -14,10 +14,18 @@ jobs:
           import pathlib
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          old='https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio/include/soc/soundwire.h'
-          new='https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h'
-          assert old in s
-          s=s.replace(old,new)
+          line="sed -i '1i #include <soc/soundwire.h>' techpack/audio/soc/regmap-swr.c"
+          if 'regmap-swr.c' not in s or line not in s:
+              lines=s.splitlines()
+              out=[]
+              done=False
+              for l in lines:
+                  out.append(l)
+                  if not done and 'techpack/audio/include/soc/soundwire.h https' in l:
+                      out.append(line)
+                      done=True
+              assert done, 'anchor not found'
+              s='\n'.join(out)+'\n'
           p.write_text(s)
           PY
           grep -n soundwire coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
@@ -26,5 +34,5 @@ jobs:
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "fix v3: older soc soundwire header matching samsung" || exit 0
+          git commit -m "fix v3: include soc soundwire in regmap-swr" || exit 0
           git push
