@@ -42,7 +42,7 @@ grep -rl 'kernel/msm-4.9' techpack/audio --include=Kbuild | while read -r f; do
 AW_SYM=$(grep -rhoE 'CONFIG_[A-Z0-9_]*AW87329[A-Z0-9_]*' techpack/audio | sort -u | head -1 || true)
 echo "AW87329 config symbol: ${AW_SYM:-<none found - unconditional obj or missing Kbuild entry>}"
 
-echo "== config: a02q defconfig + a20s fragment =="
+mkdir -p techpack/audio/asoc/codecs/msm_sdw; touch techpack/audio/asoc/codecs/msm_sdw/Makefile techpack/audio/asoc/codecs/msm_sdw/Kbuild; echo "== config: a02q defconfig + a20s fragment =="
 # shellcheck disable=SC2086
 make ARCH=arm64 O=out ${MAKE_ARGS:-} a02q_open_defconfig
 cp "$PKG_DIR/config/a20s.fragment" /tmp/a20s.fragment
