@@ -99,6 +99,7 @@ mkdir -p include/soc techpack/audio/include/soc
 curl -fsSL -o include/linux/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
 curl -fsSL -o include/soc/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
 curl -fsSL -o techpack/audio/include/soc/soundwire.h https://raw.githubusercontent.com/engstk/op6/c7d824b19fb566c91178dd86f300091d39264af8/techpack/include/soc/soundwire.h
+sed -i '1i #include <soc/soundwire.h>' techpack/audio/soc/regmap-swr.c
 sed -i '/regmap-swr/d' drivers/base/regmap/Makefile
 # pinctrl-wcd.c does #include "core.h" / "pinctrl-utils.h" (drivers/pinctrl).
 # Give soc/ that include path instead of editing the source.
