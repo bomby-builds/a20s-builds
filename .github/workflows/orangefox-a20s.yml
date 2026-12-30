@@ -40,13 +40,15 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
           export FOX_BUILD_DEVICE=a20s
-          export FOX_VERSION=R12.1_1
+          export FOX_MAINTAINER_PATCH_VERSION=1
           export OF_MAINTAINER=Bomby
+          unset FOX_VERSION
           set +e
           source build/envsetup.sh
           echo "envsetup rc=$?"
           lunch twrp_a20s-eng
           echo "lunch rc=$? TARGET_PRODUCT=$TARGET_PRODUCT TARGET_BUILD_VARIANT=$TARGET_BUILD_VARIANT"
+          unset FOX_VERSION
           set -o pipefail
           mka recoveryimage -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
           exit ${PIPESTATUS[0]}
