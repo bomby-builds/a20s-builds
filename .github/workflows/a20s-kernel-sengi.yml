@@ -51,7 +51,7 @@ jobs:
           REPORT_ONLY: ${{ inputs.report_only == 'true' && '1' || '0' }}
         run: |
           export MAKE_ARGS="CROSS_COMPILE=$PWD/kernel/toolchain/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9/bin/aarch64-linux-android- CROSS_COMPILE_ARM32=$PWD/kernel/toolchain/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9/bin/arm-linux-androideabi- CC=$PWD/kernel/toolchain/llvm-arm-toolchain-ship-10.0/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- DTC_EXT=$PWD/kernel/tools/dtc CONFIG_BUILD_ARM64_DT_OVERLAY=y"
-          KERNEL_DIR=$PWD/kernel PKG_DIR=$PWD OUT=$PWD/a20s-out bash scripts/build-a20s-kernel.sh
+          KERNEL_DIR=$PWD/kernel PKG_DIR=$PWD/a20s-kernel-adapt OUT=$PWD/a20s-out bash a20s-kernel-adapt/scripts/build-a20s-kernel.sh
       - name: Pack signed boot 64MiB (only with proven cmdline input)
         if: ${{ inputs.boot_cmdline != '' }}
         run: |
@@ -59,7 +59,7 @@ jobs:
           test -s /tmp/mkbootimg.py || { echo "BLOCKER: mkbootimg fetch failed"; exit 1; }
           IMAGE_GZ_DTB=$PWD/a20s-out/Image.gz-dtb OUT_BOOT=$PWD/a20s-out/boot.img \
             MKBOOTIMG="python3 /tmp/mkbootimg.py" CMDLINE="${{ inputs.boot_cmdline }}" \
-            bash scripts/pack-boot.sh
+            bash a20s-kernel-adapt/scripts/pack-boot.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
