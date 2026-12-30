@@ -14,15 +14,12 @@ jobs:
           import pathlib
           p=pathlib.Path('coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh')
           s=p.read_text()
-          base='https://raw.githubusercontent.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/master/techpack/audio'
-          line=(f"curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/wcd934x-regmap.c {base}/asoc/codecs/wcd934x/wcd934x-regmap.c; "
-                f"[ -s techpack/audio/include/asoc/wcd934x_registers.h ] || curl -fsSL -o techpack/audio/include/asoc/wcd934x_registers.h {base}/include/asoc/wcd934x_registers.h; "
-                f"[ -s techpack/audio/include/asoc/wcd9xxx-regmap.h ] || curl -fsSL -o techpack/audio/include/asoc/wcd9xxx-regmap.h {base}/include/asoc/wcd9xxx-regmap.h")
+          line="curl -fsSL 'https://api.github.com/repos/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998/contents/techpack/audio/asoc/codecs/wcd934x?ref=master' | jq -r '.[].download_url' | while read u; do curl -fsSL -o techpack/audio/asoc/codecs/wcd934x/$(basename $u) $u; done; ls techpack/audio/asoc/codecs/wcd934x"
           if line not in s:
               lines=s.splitlines(); out=[]; done=False
               for l in lines:
                   out.append(l)
-                  if not done and 'cp drivers/base/regmap/internal.h' in l:
+                  if not done and 'wcd934x-regmap.c https' in l:
                       out.append(line); done=True
               assert done
               s='\n'.join(out)+'\n'
@@ -33,5 +30,5 @@ jobs:
           git config user.email "bootstrap@bomby-builds.invalid"
           git add coloros-audio-route-b-v3/audio-fix/build-audio-techpack-v3.sh
           git diff --cached
-          git commit -m "fix v3: fetch wcd934x-regmap source" || exit 0
+          git commit -m "fix v3: fetch all wcd934x sources" || exit 0
           git push
